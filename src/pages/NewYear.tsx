@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, ChevronDown, Gift, Heart, Rocket, Sparkles, Play } from "lucide-react";
+import { ArrowLeft, ChevronDown, Gift, Heart, Rocket, Sparkles, Play, Clapperboard } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWrappedData, type WrappedData } from "@/hooks/useWrappedData";
 import { useNewYearCountdown } from "@/hooks/useNewYearCountdown";
@@ -11,6 +11,7 @@ import FireworksCanvas, { type FireworksHandle } from "@/components/newyear/Fire
 import NewYearWrappedStory from "@/components/newyear/NewYearWrappedStory";
 import TimeCapsule from "@/components/newyear/TimeCapsule";
 import PromiseJar from "@/components/newyear/PromiseJar";
+import YearMovie from "@/components/newyear/YearMovie";
 
 /** Gorgeous stand-in so the page (and preview links) works before sign-in. */
 const DEMO_DATA: WrappedData = {
@@ -100,6 +101,7 @@ const NewYearPage: React.FC = () => {
   const fireworksRef = useRef<FireworksHandle>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const [storyOpen, setStoryOpen] = useState(false);
+  const [movieOpen, setMovieOpen] = useState(false);
   const [previewMidnight, setPreviewMidnight] = useState(false);
   const barrageDoneRef = useRef(false);
 
@@ -249,6 +251,40 @@ const NewYearPage: React.FC = () => {
         </motion.button>
       </div>
 
+      {/* ── THE MOVIE ───────────────────────────────────────────── */}
+      <div className="relative z-10 mx-auto w-full max-w-md px-4 pb-10">
+        <motion.button
+          onClick={() => setMovieOpen(true)}
+          whileTap={{ scale: 0.98 }}
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          className="relative w-full rounded-[1.75rem] overflow-hidden text-left shadow-2xl shadow-black/60 border border-amber-200/25"
+          style={{ background: "linear-gradient(165deg,#000000 0%,#150b2e 45%,#3b0764 75%,#500724 100%)" }}
+        >
+          {/* sprocket holes */}
+          <div className="flex justify-between px-3 pt-2.5" aria-hidden="true">
+            {Array.from({ length: 9 }).map((_, i) => <span key={i} className="h-2.5 w-4 rounded-[3px] bg-white/75" />)}
+          </div>
+          <span className="block px-6 pt-4 pb-2 text-center">
+            <span className="block text-[10px] font-black tracking-[0.35em] uppercase text-amber-300/90">🎬 Of You Pictures presents</span>
+            <span className="block text-4xl font-black text-white mt-2 leading-none" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>OUR {year}</span>
+            <span className="block text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-rose-300 text-lg font-black tracking-[0.45em] mt-1.5" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>THE MOVIE</span>
+            <span className="block text-white/60 text-sm italic mt-2.5" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>“Based on a true love story”</span>
+          </span>
+          <span className="flex items-center justify-center gap-2 pb-2">
+            <span className="rounded-md border border-white/40 px-2 py-0.5 text-[10px] font-black text-white/85">PG</span>
+            <span className="text-white/50 text-[11px]">Pure Love · ~1 min trailer · your real year, as scenes</span>
+          </span>
+          <span className="flex justify-center pb-5 pt-1">
+            <span className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-rose-500 px-5 h-11 text-white font-black text-sm shadow-lg shadow-rose-950/50"><Clapperboard size={16} /> Watch Trailer</span>
+          </span>
+          <div className="flex justify-between px-3 pb-2.5" aria-hidden="true">
+            {Array.from({ length: 9 }).map((_, i) => <span key={i} className="h-2.5 w-4 rounded-[3px] bg-white/75" />)}
+          </div>
+        </motion.button>
+      </div>
+
       {/* ── PROMISE JAR ─────────────────────────────────────────── */}
       <PromiseJar />
 
@@ -271,6 +307,20 @@ const NewYearPage: React.FC = () => {
             data={wrapped}
             isDemo={isDemo}
             onClose={() => setStoryOpen(false)}
+            onCelebrate={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            onCapsule={scrollToCapsule}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* ── MOVIE TRAILER OVERLAY ───────────────────────────────── */}
+      <AnimatePresence>
+        {movieOpen && (
+          <YearMovie
+            data={wrapped}
+            userId={user?.id ?? null}
+            isDemo={isDemo}
+            onClose={() => setMovieOpen(false)}
             onCelebrate={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             onCapsule={scrollToCapsule}
           />

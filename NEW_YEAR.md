@@ -38,6 +38,19 @@ unlocks automatically and opens with the app's `open_envelope.webm` video
 into a parchment reading view. A shared-sync-ready table lives in
 `supabase/migrations/20261228000000_new_year_capsules.sql` (apply when ready).
 
+### 🎬 Our {Year}: The Movie (`YearMovie`)
+A ~1-minute cinematic trailer of the real year — letterbox bars that grow in,
+animated film grain + vignette, slow Ken Burns zooms and dissolving scenes:
+Of You Pictures logo → *"Based on a true love story"* typewriter → first
+message bubble → flipping calendar months (peak month held) → the big number
+→ night-owl moon → signature emoji → love/laugh/miss counters → games
+rivalry scoreboard → drifting word-cloud credits → **film-strip of real
+photos** (signed-in) or milestone stills → superlative awards → streak →
+finale poster *"COMING IN {nextYear} — US, AGAIN"* with mini-fireworks.
+Includes a framed poster pre-show card ("PG · Pure Love"), scene captions,
+timecode, seekable progress rail, tap-to-skip scenes and pause/replay.
+Finale actions jump to Midnight Fireworks or the Time Capsule.
+
 ### Bonus: 2027 Promise Jar (`PromiseJar`)
 Each resolution drops in as a glowing orb in a glass jar (tap to read /
 release). Stored on-device.
