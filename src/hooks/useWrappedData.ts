@@ -44,6 +44,11 @@ export function useWrappedData(userId: string) {
     let cancelled = false;
 
     const load = async () => {
+      // No signed-in user (e.g. the public /new-year preview) — nothing to fetch.
+      if (!userId) {
+        if (!cancelled) { setData(null); setLoading(false); }
+        return;
+      }
       try {
         const [{ data: basic }, { data: adv }, { data: games }, streak, { data: compls }, { data: bkmks }] = await Promise.all([
           supabase.rpc("get_chat_stats" as any),
