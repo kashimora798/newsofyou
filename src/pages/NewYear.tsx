@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, ChevronDown, Gift, Heart, Rocket, Sparkles, Play, Clapperboard } from "lucide-react";
+import { ArrowLeft, ChevronDown, Gift, Heart, Rocket, Sparkles, Play, Clapperboard, Terminal } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWrappedData, type WrappedData } from "@/hooks/useWrappedData";
 import { useNewYearCountdown } from "@/hooks/useNewYearCountdown";
@@ -12,6 +12,7 @@ import NewYearWrappedStory from "@/components/newyear/NewYearWrappedStory";
 import TimeCapsule from "@/components/newyear/TimeCapsule";
 import PromiseJar from "@/components/newyear/PromiseJar";
 import YearMovie from "@/components/newyear/YearMovie";
+import AsciiLoveStory from "@/components/newyear/AsciiLoveStory";
 
 /** Gorgeous stand-in so the page (and preview links) works before sign-in. */
 const DEMO_DATA: WrappedData = {
@@ -102,6 +103,7 @@ const NewYearPage: React.FC = () => {
   const heroRef = useRef<HTMLDivElement>(null);
   const [storyOpen, setStoryOpen] = useState(false);
   const [movieOpen, setMovieOpen] = useState(false);
+  const [asciiOpen, setAsciiOpen] = useState(false);
   const [previewMidnight, setPreviewMidnight] = useState(false);
   const barrageDoneRef = useRef(false);
 
@@ -285,6 +287,33 @@ const NewYearPage: React.FC = () => {
         </motion.button>
       </div>
 
+      {/* ── ASCII LOVE STORY ────────────────────────────────────── */}
+      <div className="relative z-10 mx-auto w-full max-w-md px-4 pb-10">
+        <motion.button
+          onClick={() => setAsciiOpen(true)}
+          whileTap={{ scale: 0.98 }}
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          className="relative w-full rounded-[1.75rem] overflow-hidden text-left shadow-2xl shadow-emerald-950/50 border border-emerald-300/25 bg-black/70 backdrop-blur-xl px-6 py-6"
+        >
+          <span className="flex items-center justify-between">
+            <span className="text-[10px] font-black tracking-[0.35em] uppercase text-emerald-300/90 font-mono">◆ formflux ◆ ascii short film</span>
+            <Terminal size={16} className="text-emerald-300" />
+          </span>
+          <span className="block font-mono text-[11px] leading-[1.25] mt-4 whitespace-pre text-emerald-400/90" aria-hidden="true">
+{`      .  ✦  .
+   ✿    \\♥/    ✿
+  ___  \\|||/  ___
+        | || |
+  ♥  HAPPY NEW YEAR  ♥`}
+          </span>
+          <span className="block text-2xl font-black text-white mt-4 leading-snug">The Words We Lived By <span className="text-emerald-300 font-mono text-lg">.txt</span></span>
+          <span className="block text-white/60 text-sm mt-1.5 leading-relaxed">A 54-second film where every character is a real letter from your 2026 texts — growing a tree, living through seasons, blooming into a heart, and spelling <span className="text-amber-300 font-semibold">Happy New Year</span> ✨</span>
+          <span className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-rose-500 px-5 h-11 text-white font-black text-sm font-mono shadow-lg shadow-emerald-950/50"><Play size={15} className="fill-white" /> ▶ Play ASCII Film</span>
+        </motion.button>
+      </div>
+
       {/* ── PROMISE JAR ─────────────────────────────────────────── */}
       <PromiseJar />
 
@@ -321,6 +350,20 @@ const NewYearPage: React.FC = () => {
             userId={user?.id ?? null}
             isDemo={isDemo}
             onClose={() => setMovieOpen(false)}
+            onCelebrate={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            onCapsule={scrollToCapsule}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* ── ASCII LOVE STORY OVERLAY ────────────────────────────── */}
+      <AnimatePresence>
+        {asciiOpen && (
+          <AsciiLoveStory
+            data={wrapped}
+            userId={user?.id ?? null}
+            isDemo={isDemo}
+            onClose={() => setAsciiOpen(false)}
             onCelebrate={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             onCapsule={scrollToCapsule}
           />

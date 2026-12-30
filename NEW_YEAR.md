@@ -51,6 +51,21 @@ Includes a framed poster pre-show card ("PG · Pure Love"), scene captions,
 timecode, seekable progress rail, tap-to-skip scenes and pause/replay.
 Finale actions jump to Midnight Fireworks or the Time Capsule.
 
+### ◆ ASCII Love Story — "The Words We Lived By" (`AsciiLoveStory`)
+A 54-second silent short film inspired by [FORM//FLUX](https://github.com/Sxnjiq/formflux)
+("every character is a real character of the code that draws it") — here every
+glyph is a real character from the couple's own 2026 texts (up to 1,200 recent
+messages when signed in; demo corpus otherwise). ~1,000 letter-particles grow a
+recursive tree branch-by-branch under a moonlit sky (with two tiny glowing
+hearts + lanterns at its base), then live through the seasons **without
+moving** — only their colours bloom/fall: spring blossoms, summer words
+floating up, golden autumn leaves, winter snow. The tree then morphs into a
+beating heart, explodes into character-fireworks, and the same letters
+re-assemble into **HAPPY NEW YEAR / 2027** in a gold→rose→violet gradient.
+Engine helpers live in `src/lib/asciiStory.ts` (character pool, heart maths,
+seasonal palettes — unit-tested). Controls: play/pause, scene skip, seek rail,
+replay; finale jumps to fireworks / time capsule.
+
 ### Bonus: 2027 Promise Jar (`PromiseJar`)
 Each resolution drops in as a glowing orb in a glass jar (tap to read /
 release). Stored on-device.
