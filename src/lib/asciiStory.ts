@@ -158,12 +158,12 @@ export interface AsciiPhase {
 
 /** Morph phases after the tree has grown (growth happens in "night"). */
 export const ASCII_PHASES: AsciiPhase[] = [
-  { id: "night", label: "A Story Begins", caption: "Somewhere, a story was already growing…", season: "night", duration: 8 },
-  { id: "spring", label: "Spring", caption: "Spring taught it to bloom 🌸", season: "spring", duration: 8 },
+  { id: "night", label: "I Found You", caption: "In all that noise… I found you. 💞", season: "night", duration: 8 },
+  { id: "spring", label: "Flowers Grew", caption: "Flowers grew instead — and breathed 🌸", season: "spring", duration: 8 },
   { id: "summer", label: "Summer of Words", caption: "Summer filled it with all your words…", season: "summer", duration: 8 },
   { id: "autumn", label: "Golden Autumn", caption: "Autumn turned every word to gold 🍂", season: "autumn", duration: 8 },
   { id: "winter", label: "Winter", caption: "Winter couldn't freeze it ❄️", season: "winter", duration: 6 },
-  { id: "heart", label: "Love Grows", caption: "With every word, love grew. 💞", season: "night", duration: 8 },
+  { id: "heart", label: "Flower Heart", caption: "A heart of flowers, beating for you 💗", season: "night", duration: 8 },
   { id: "finale", label: "Happy New Year", caption: "", season: "night", duration: 8 },
 ];
 

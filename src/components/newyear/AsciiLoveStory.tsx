@@ -309,6 +309,13 @@ const AsciiLoveStory: React.FC<Props> = ({ data, userId, isDemo, onClose, onCele
           p.tr = col[0]; p.tg = col[1]; p.tb = col[2];
           p.activeAt = elapsedRef.current; // everyone already home
         }
+        // flowers_grew motif: blossoms open in the canopy
+        if (phase.id === "spring") {
+          for (const p of particlesRef.current) {
+            const tp = pts[p.pointIdx % pts.length];
+            if (tp.role === "canopy" && Math.random() < 0.3) p.char = Math.random() < 0.7 ? "✿" : "❀";
+          }
+        }
         return;
       }
       const colored = pts.map((p) => ({ ...p, color: seasonalColor(phase.season, p.role, p.seed) }));
@@ -317,6 +324,10 @@ const AsciiLoveStory: React.FC<Props> = ({ data, userId, isDemo, onClose, onCele
     }
     if (phase.id === "heart") {
       assignTargets(heartShapePoints(w, h), 1.8);
+      // flower_heart motif: some letters bloom into flowers
+      for (const p of particlesRef.current) {
+        if (Math.random() < 0.15) p.char = Math.random() < 0.6 ? "✿" : "❀";
+      }
       return;
     }
     // finale: heart explodes, characters re-assemble into the message

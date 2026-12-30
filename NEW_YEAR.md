@@ -66,6 +66,23 @@ Engine helpers live in `src/lib/asciiStory.ts` (character pool, heart maths,
 seasonal palettes — unit-tested). Controls: play/pause, scene skip, seek rail,
 replay; finale jumps to fireworks / time capsule.
 
+### 📄 Standalone test file — `ascii-love-story-standalone.html`
+A single self-contained HTML file (no build, no internet) that plays the full
+60-second motif film: *I Found You* (eye of letters, tiny heart in the pupil)
+→ tree grows → *Flowers Grew* (breathing blossom canopy) → *Infinite Lily*
+(one blue spider lily pulsing in the canopy) → golden autumn → winter →
+*Flower Heart* (beating heart of flowers, blue lily at its centre) →
+*Paris, One Minute to Midnight* (letter-built Eiffel Tower, Seine
+reflection, letter-fireworks) → **HAPPY NEW YEAR 2027** (letters assemble
+beside the tower). It has a **"Use my texts"** panel — paste messages or load
+a `.txt` chat export and the film's characters become *your* words; names are
+editable too. Open by double-clicking the file, or via `/ascii-film-test.html`
+in the dev server (identical copy in `public/`). Motifs are inspired by the six
+generative flower films (`paris_new_year`, `infinite_lily`, `i_found_you`,
+`flowers_grew`, `flower_heart`, `flower_eye`, CC BY-NC 4.0 — credit kept in
+the file) and FORM//FLUX. The web film above borrows the same motifs in its
+"I Found You" opening, *Flowers Grew* spring and *Flower Heart* finale.
+
 ### Bonus: 2027 Promise Jar (`PromiseJar`)
 Each resolution drops in as a glowing orb in a glass jar (tap to read /
 release). Stored on-device.
