@@ -68,7 +68,15 @@ replay; finale jumps to fireworks / time capsule.
 
 ### 📄 Standalone test file — `ascii-love-story-standalone.html`
 A single self-contained HTML file (no build, no internet) that plays the full
-60-second motif film: *I Found You* (eye of letters, tiny heart in the pupil)
+60-second motif film. **v2 renderer ("geometry + light", rebuilt after v1's
+particle soup looked messy):** each scene is a smooth signed-distance field
+over a fixed character grid; your letters are sorted light→dense into a
+shading ramp and light picks the glyph per cell, over clean rows — the same
+principle as FORM//FLUX's surface sampling and the generative flower films.
+Slow zoom/breath/heartbeat and gentle dissolves replace flying particles.
+Frames were verified with a Node snapshot harness (`window.__film.computeFrame`)
+before shipping. The in-app web film above still uses the older particle
+renderer; porting this grid engine into `/new-year` is the next step: *I Found You* (eye of letters, tiny heart in the pupil)
 → tree grows → *Flowers Grew* (breathing blossom canopy) → *Infinite Lily*
 (one blue spider lily pulsing in the canopy) → golden autumn → winter →
 *Flower Heart* (beating heart of flowers, blue lily at its centre) →

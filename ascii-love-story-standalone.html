@@ -5,29 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Words We Lived By — an ASCII love story (standalone test file)</title>
 <!--
-  THE WORDS WE LIVED BY — a 60-second ASCII short film in ONE file.
+  THE WORDS WE LIVED BY — a 60-second ASCII short film in ONE file, v2 "clean grid".
   Just open this file in any browser. No installs, no internet needed.
 
-  Every character on screen is a real character from the texts in the
-  box below (paste your own 2026 chats, or load a .txt export, then press
-  "Use my texts"). Nothing leaves this page.
+  HOW IT'S DRAWN (the FormFlux / generative-film way, not particle confetti):
+  • Geometry first — every scene is an exact formula (vesica eye, recursive
+    branch skeleton + canopy ellipses, Taubin heart, beam-by-beam tower).
+  • The surface is laid out in clean ROWS of characters over a fixed grid.
+  • LIGHT picks the character: shade → your lightest letters, full light →
+    your densest letters. The ramp is built from YOUR texts (paste them in
+    the panel below — nothing leaves this page).
+  • One centred subject, dark empty sky, slow zoom, gentle dissolves.
 
-  Story, woven from six generative flower films:
-    i_found_you    → an eye searches the noise of a year, and finds you
-    flower_eye     → inside the pupil, a tiny heart-field (the eye again)
-    (tree grows)   → the pupil blooms into a tree made of letters
-    flowers_grew   → spring: the canopy breathes, flowers open
-    infinite_lily  → one blue spider lily blooms in the canopy, forever
-    flower_heart   → a heart made of flowers, beating 60 times a minute,
-                     one blue lily growing out of it
-    paris_new_year → the Eiffel Tower made of letters, its river, and
-                     fireworks where every spark is a letter
-    finale         → the letters assemble: HAPPY NEW YEAR 2027
-
-  Motifs inspired by the films paris_new_year / infinite_lily / i_found_you /
-  flowers_grew / flower_heart / flower_eye, and the FORM//FLUX idea
-  ("every character is a real character of the code that draws it").
-  Those films are CC BY-NC 4.0 — please keep this credit if you share this file.
+  Story, woven from six generative flower films (CC BY-NC 4.0, keep credit):
+    i_found_you → an eye of letters searches a year, and finds you
+    flower_eye  → inside the pupil, a tiny golden heart-field
+    (tree)      → the pupil blooms into a tree made of your words
+    flowers_grew→ spring: the canopy breathes, flowers open
+    infinite_lily→ one blue spider lily blooms in the canopy, forever
+    flower_heart→ a heart of flowers beating 60×/minute, lily at its centre
+    paris_new_year → letter-built Eiffel Tower, the Seine, letter-fireworks
+    finale      → HAPPY NEW YEAR 2027 assembled from the same letters
 -->
 <style>
   :root{ --gold:#fbbf24; --rose:#fb7185; --mint:#34d399; }
@@ -101,14 +99,14 @@
 
 <header>
   <div>
-    <div class="title">◆ THE WORDS WE LIVED BY <b>· ASCII FILM</b></div>
-    <div class="sub">standalone test file — open me in any browser, no installs</div>
+    <div class="title">◆ THE WORDS WE LIVED BY <b>· ASCII FILM v2</b></div>
+    <div class="sub">standalone test file — geometry + light, like the Python films</div>
   </div>
   <button id="fsBtn" type="button">⛶ Fullscreen</button>
 </header>
 
 <div id="stageWrap">
-  <canvas id="gl" aria-label="ASCII animation made of letters from your texts"></canvas>
+  <canvas id="gl" aria-label="Clean ASCII animation: light picks the character over smooth shapes"></canvas>
   <div class="letterbox top"><span id="letterboxText">◆ an ascii love story</span></div>
   <div class="letterbox bottom"><span>◆ 60 seconds · silent film ◆</span></div>
 
@@ -137,9 +135,9 @@
 <span style="color:#166534">      /_________\\</span>
 <span style="color:#fbbf24"> ♥  HAPPY NEW YEAR  ♥</span></pre>
       <h1>THE WORDS<br>WE LIVED BY</h1>
-      <p>Every character is a real letter from your texts. Watch them<br>
-      search, grow a tree, breathe flowers, bloom into a heart,<br>
-      light up Paris… and spell the New Year. ✨</p>
+      <p>Every character is a real letter from your texts.<br>
+      Light picks the character — shade whispers, full light shouts.<br>
+      Watch a year become an eye, a tree, flowers, a heart, Paris… ✨</p>
       <div class="chips">
         <span class="chip a" id="chipChars">— characters</span>
         <span class="chip b" id="chipLines">— lines of text</span>
@@ -147,7 +145,7 @@
       </div>
       <button class="bigplay" id="posterPlay" type="button">▶ Play the film</button>
       <div class="credit">Inspired by FORM//FLUX and the films <i>paris_new_year</i>, <i>infinite_lily</i>,<br>
-      <i>i_found_you</i>, <i>flowers_grew</i>, <i>flower_heart</i>, <i>flower_eye</i> (CC BY-NC 4.0).<br>
+      <i>i_found_you</i>, <i>flower_eye</i>, <i>flowers_grew</i>, <i>flower_heart</i> (CC BY-NC 4.0).<br>
       Please keep this credit if you share.</div>
     </div>
   </div>
@@ -161,7 +159,7 @@
   <button class="cbtn" id="nextBtn" type="button" title="Next scene">⏭</button>
   <span id="timecode">00:00 / 01:00</span>
   <span id="chapter">press play ▶</span>
-  <span class="note" style="font-size:10px;color:#475569"><kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> scenes · <kbd>F</kbd> fullscreen</span>
+  <span style="font-size:10px;color:#475569"><kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> scenes · <kbd>F</kbd> fullscreen</span>
 </div>
 
 <details id="customize">
@@ -178,21 +176,59 @@
     <button id="demoBtn" type="button">↺ Restore demo words</button>
     <span id="status"></span>
   </div>
-  <p class="note">Paste one message per line (or load a chat export). Frequent letters appear most often — just like your real language.
-  Everything stays on this page; this file never sends anything anywhere. Tip: export from the app/WhatsApp, trim to your favourite lines, paste here.</p>
+  <p class="note">Paste one message per line (or load a chat export). Your lightest letters become the shade,
+  your densest letters become the light — exactly like the Python films' shading ramp.
+  Everything stays on this page; this file never sends anything anywhere.</p>
 </details>
 
 <script>
 "use strict";
-/* ═══════════════════ tiny utilities ═══════════════════ */
+/* ════════════════ v2 principle: GEOMETRY + LIGHT, in clean rows ════════════════
+   No flying particles. Each scene is a smooth signed-distance field over a
+   fixed character grid. A cell's depth inside the surface becomes brightness;
+   brightness becomes a glyph from a ramp built out of YOUR letters, ordered
+   light → dense. Slow zoom / breath / heartbeat only — a sculpture, lit.      */
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
-const hexRgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
-function mixHex(c1,c2,t){const a=hexRgb(c1),b=hexRgb(c2);return "rgb("+Math.round(lerp(a[0],b[0],t))+","+Math.round(lerp(a[1],b[1],t))+","+Math.round(lerp(a[2],b[2],t))+")";}
+const fract=v=>v-Math.floor(v);
+const hash2=(i,j)=>fract(Math.sin(i*127.1+j*311.7)*43758.5453);
 function mulberry32(seed){let a=seed>>>0;return function(){a|=0;a=(a+0x6d2b79f)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
+const hexRgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+function mix3(c1,c2,c3,t){ // two-stop to three-stop gradient, t 0..1
+  const a=hexRgb(c1),b=hexRgb(c2),c=hexRgb(c3);
+  const s=t<0.5?[lerp(a[0],b[0],t*2),lerp(a[1],b[1],t*2),lerp(a[2],b[2],t*2)]:[lerp(b[0],c[0],(t-0.5)*2),lerp(b[1],c[1],(t-0.5)*2),lerp(b[2],c[2],(t-0.5)*2)];
+  return s;
+}
+function shade(base,depth,rim){ // darken by depth, kiss the rim with accent
+  const k=0.28+0.72*Math.pow(clamp(depth,0,1),0.8);
+  let r=base[0]*k,g=base[1]*k,b=base[2]*k;
+  if(rim&&depth<0.22){ const t=(0.22-depth)/0.22*0.45; r=lerp(r,rim[0],t); g=lerp(g,rim[1],t); b=lerp(b,rim[2],t); }
+  const q=v=>Math.round(clamp(v,0,255)/12)*12;
+  return "rgb("+q(r)+","+q(g)+","+q(b)+")";
+}
 const fmtS=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(Math.min(59,s%60))).padStart(2,"0");
 
-/* ═══════════════════ the corpus (your words) ═══════════════════ */
+/* SDF helpers (u,v): u horizontal, v up; roughly v ∈ [-1,1] */
+function sdSeg(px,py,x1,y1,x2,y2){
+  const dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy||1e-9;
+  let t=((px-x1)*dx+(py-y1)*dy)/L2; t=clamp(t,0,1);
+  const ex=x1+dx*t-px, ey=y1+dy*t-py;
+  return Math.hypot(ex,ey);
+}
+function sdEllipse(px,py,cx,cy,rx,ry){
+  const qx=(px-cx)/rx,qy=(py-cy)/ry;
+  return (Math.hypot(qx,qy)-1)*Math.min(rx,ry);
+}
+function sdEllipseRot(px,py,cx,cy,rx,ry,a){
+  const dx=px-cx,dy=py-cy,ca=Math.cos(-a),sa=Math.sin(-a);
+  return sdEllipse(dx*ca-dy*sa,dx*sa+dy*ca,0,0,rx,ry);
+}
+function heartF(X,Y){ // Taubin heart, Y up; inside when f<0
+  const x2=X*X, y2=Y*Y;
+  return Math.pow(x2+2.25*y2-1,3)-x2*Y*y2;
+}
+
+/* ════════════════ your texts → shading ramp (light picks the glyph) ════════════════ */
 const DEMO_TEXTS=[
  "i love you more every single day","good morning beautiful, did you sleep well",
  "good night, dream of us","i miss you so much right now",
@@ -201,607 +237,714 @@ const DEMO_TEXTS=[
  "home is wherever you are","one more year with you please",
  "counting every second until midnight","you + me + 2027, that's the plan"
 ];
-let pool=[], wordList=[], snippetList=[], corpusLines=0;
-function buildPool(texts){
-  const freq=new Map();
-  for(const t of texts){ if(!t) continue;
-    for(const ch of t){ if(ch<=" ") continue; freq.set(ch,(freq.get(ch)||0)+1); } }
-  const p=[];
-  for(const [ch,n] of freq){ const w=clamp(Math.round(Math.sqrt(n)*2),1,22); for(let i=0;i<w;i++) p.push(ch); }
-  return p;
+const DENSITY={".":1,",":1,"'":1,":":1,";":1,"i":1,"l":1,"I":1,"|":1,"!":1,"`":1,"j":1,"1":2,"f":2,"t":2,"r":2,"-":2,"~":2,"_":2,"s":3,"c":3,"z":4,"x":4,"v":4,"7":4,"(":4,")":4,"a":5,"e":5,"n":5,"o":5,"u":5,"2":5,"3":5,"b":6,"d":6,"g":6,"k":6,"p":6,"q":6,"y":6,"4":6,"5":6,"6":6,"9":7,"0":7,"h":7,"m":8,"w":9,"A":6,"B":7,"D":7,"E":6,"F":5,"H":7,"K":7,"M":8,"N":7,"O":7,"P":7,"R":7,"S":6,"T":5,"U":7,"W":9,"X":6,"8":8,"=":6,"+":6,"?":6,"*":7,"%":8,"#":9,"@":10,"&":8,"/":3,"\\":3,"<":5,">":5,"\"":3};
+function densityScore(ch){
+  if(DENSITY[ch]!==undefined) return DENSITY[ch];
+  if(ch>="a"&&ch<="z") return 5;
+  if(ch>="A"&&ch<="Z") return 7;
+  if(ch>="0"&&ch<="9") return 6;
+  return 8;
+}
+let ramp=" .:·=+*#%@".split("");
+let wordList=[], snippetList=[];
+const stageEl=document.getElementById("stageWrap");
+const canvas=document.getElementById("gl");
+const ctx=canvas.getContext("2d");
+const name1El=document.getElementById("name1"), name2El=document.getElementById("name2");
+const textsEl=document.getElementById("texts"), statusEl=document.getElementById("status");
+
+function buildRamp(texts){
+  const distinct=new Set();
+  for(const t of texts){ if(!t) continue; for(const ch of t){ if(ch>" ") distinct.add(ch); } }
+  let chars=[...distinct].sort((a,b)=>densityScore(a)-densityScore(b)||a.charCodeAt(0)-b.charCodeAt(0));
+  if(chars.length<6){
+    const fallback=".:-=+*#%@";
+    for(const ch of fallback) if(!distinct.has(ch)) chars.push(ch);
+    chars.sort((a,b)=>densityScore(a)-densityScore(b));
+    chars=[...new Set(chars)];
+  }
+  const MAX=12;
+  if(chars.length>MAX){
+    const picked=[];
+    for(let i=0;i<MAX;i++) picked.push(chars[Math.round(i*(chars.length-1)/(MAX-1))]);
+    chars=[...new Set(picked)];
+  }
+  ramp=chars;
+  return chars;
 }
 function applyTexts(texts,label){
   const all=texts.concat([name1El.value,name2El.value,"i love you","miss you","good morning","good night","happy new year"]);
-  pool=buildPool(all);
+  buildRamp(all);
   const wc=new Map();
   for(const t of texts){ for(const w of t.toLowerCase().split(/[^a-z']+/)){ if(w.length>3) wc.set(w,(wc.get(w)||0)+1); } }
   wordList=[...wc.entries()].sort((a,b)=>b[1]-a[1]).slice(0,48).map(e=>e[0]);
   snippetList=texts.filter(t=>t.trim().length>8&&t.trim().length<80).slice(0,40);
   if(!snippetList.length) snippetList=["i love you","good morning","good night","miss you"];
-  corpusLines=texts.length;
-  document.getElementById("chipChars").textContent=new Set(pool).size+" characters from your texts";
+  const distinct=new Set(); for(const t of all) for(const ch of t) if(ch>" ") distinct.add(ch);
+  document.getElementById("chipChars").textContent=distinct.size+" characters in your ramp";
   document.getElementById("chipLines").textContent=texts.length+" lines";
-  statusEl.textContent="♥ starring "+new Set(pool).size+" characters from "+texts.length+" lines"+(label?" ("+label+")":"");
-  for(const p of particles){ p.char=pickChar(); }
+  statusEl.textContent="♥ ramp built from "+distinct.size+" of your characters ("+texts.length+" lines"+(label?", "+label:"")+")";
+  fieldCache.clear();
 }
-const pickChar=()=>pool.length?pool[Math.floor(Math.random()*pool.length)]:"•";
 
-/* ═══════════════════ shapes (allRrow points, resolved to pixels) ═══════════════════ */
-/* point: {x,y,order,color,role,seed,glyph?,alphaMul?} */
-function heartRaw(rings,per){
-  const pts=[];
-  for(let r=0;r<rings;r++){
-    const sc=1-r*0.16, n=Math.max(24,Math.round(per*sc));
-    for(let i=0;i<n;i++){
-      const t=i/n*Math.PI*2;
-      const x=16*Math.pow(Math.sin(t),3);
-      const y=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));
-      pts.push({x:x*sc,y:y*sc,order:r===0?i/n:0.3+(r/rings)*0.7,ring:r,spark:r===0&&i%17===0});
-    }
-  }
-  return pts;
+/* ════════════════ layout: the character grid ════════════════ */
+let L={W:0,H:0,fs:16,cellW:10,lineH:17,cols:90,rows:44,offX:0,offY:0};
+let DPR=1;
+function computeLayout(){
+  const r=stageEl.getBoundingClientRect();
+  L.W=Math.max(280,r.width); L.H=Math.max(280,r.height);
+  DPR=Math.min(2,(typeof window!=="undefined"&&window.devicePixelRatio)||1);
+  canvas.width=L.W*DPR; canvas.height=L.H*DPR;
+  canvas.style.width=L.W+"px"; canvas.style.height=L.H+"px";
+  L.fs=clamp(Math.min(L.H/44,L.W/78),11,22);
+  ctx.font=L.fs+"px ui-monospace,SFMono-Regular,Menlo,monospace";
+  L.cellW=ctx.measureText("M").width||L.fs*0.6;
+  L.lineH=L.fs*1.04;
+  L.cols=clamp(Math.floor(L.W*0.94/L.cellW),54,220);
+  L.rows=clamp(Math.floor(L.H*0.88/L.lineH),28,68);
+  L.offX=(L.W-L.cols*L.cellW)/2; L.offY=(L.H-L.rows*L.lineH)/2;
+  fieldCache.clear(); starCache=null;
 }
-function heartPoints(cx,cy,scale,rings,per,palette){
-  return heartRaw(rings||5,per||170).map(p=>{
-    const t=clamp((p.x+16)/32,0,1);
-    let color=palette?mixHex(palette[0],palette[1],t):(t<0.5?mixHex("#f43f5e","#fb7185",t*2):mixHex("#fb7185","#f9a8d4",(t-0.5)*2));
-    if(p.spark) color="#fbbf24";
-    return {x:cx+p.x*scale,y:cy+p.y*scale,order:p.order,color:color,role:"glow",seed:Math.abs(Math.floor(p.x*37+p.y*91))+3,glyph:p.spark?"✦":null};
-  });
+const uOfCol=c=>(c-(L.cols-1)/2)*(L.cellW/L.lineH)/(L.rows*0.5);
+const vOfRow=r=>((L.rows-1)/2-r)/(L.rows*0.5);
+const colOfU=u=>u*(L.rows*0.5)/(L.cellW/L.lineH)+(L.cols-1)/2;
+const rowOfV=v=>(L.rows-1)/2-v*(L.rows*0.5);
+const uMax=()=>uOfCol(L.cols-1);
+
+/* ════════════════ scene fields (geometry) ════════════════ */
+const R={none:0,trunk:1,branch:2,canopy:3,lily:4,lilyTip:5,heart:6,tower:7,reflect:8,text:9,iris:10,pupil:11,gold:12,eye:13,ground:14,beam:15};
+const fieldCache=new Map();
+let starCache=null;
+function newField(){
+  const n=L.cols*L.rows;
+  return {depth:new Float32Array(n),role:new Uint8Array(n),tone:new Float32Array(n),growth:new Float32Array(n)};
 }
-function lilyPoints(cx,cy,scale){
-  const pts=[]; let seed=5000;
-  const petals=6;
-  for(let k=0;k<petals;k++){
-    const a=(k/petals)*Math.PI*2+0.5;
-    for(let i=0;i<=14;i++){
-      const s=i/14, r=scale*s;
-      const bend=s*s*scale*0.34;
-      pts.push({x:cx+Math.cos(a)*r-Math.sin(a)*bend*0.4,y:cy+Math.sin(a)*r+bend*0.55,
-        order:0.2+s*0.7,color:s<0.5?"#93c5fd":"#60a5fa",role:"lily",seed:seed++,glyph:i===14?"✿":null});
-    }
-    // long stamen curving out with a gold tip
-    const sa=a+0.22;
-    for(let i=0;i<=12;i++){
-      const s=i/12, r=scale*1.3*s;
-      pts.push({x:cx+Math.cos(sa)*r,y:cy+Math.sin(sa)*r-s*scale*0.34+Math.sin(s*Math.PI)*scale*0.1,
-        order:0.15+s*0.8,color:i===12?"#fbbf24":"#bfdbfe",role:"lily",seed:seed++,glyph:i===12?"✦":null});
-    }
-  }
-  for(let i=0;i<8;i++) pts.push({x:cx+(Math.random()-0.5)*scale*0.3,y:cy+(Math.random()-0.5)*scale*0.3,order:0.1,color:"#e0f2fe",role:"lily",seed:seed++});
-  return pts;
-}
-function eyePoints(w,h){
-  const cx=w/2, cy=h*0.46, Rx=Math.min(w*0.37,h*0.5), Ry=Rx*0.44;
-  const pts=[]; let seed=9000;
-  const N=150;
-  for(let i=0;i<=N;i++){
-    const u=i/N, x=cx-Rx+2*Rx*u, bow=Math.pow(Math.sin(Math.PI*u),0.75);
-    pts.push({x:x,y:cy-Ry*bow,order:u,color:"#e0e7ff",role:"glow",seed:seed++});
-    pts.push({x:x,y:cy+Ry*0.72*bow,order:u,color:"#c7d2fe",role:"glow",seed:seed++});
-  }
-  // iris — rings of blue petals
-  const irisCols=["#93c5fd","#60a5fa","#38bdf8","#bfdbfe"];
-  [1,0.82,0.64].forEach((f,ri)=>{
-    const n=Math.round(90*f);
-    for(let i=0;i<n;i++){
-      const a=i/n*Math.PI*2;
-      pts.push({x:cx+Math.cos(a)*Rx*0.46*f,y:cy+Math.sin(a)*Ry*1.02*f,order:0.25+ri*0.18,
-        color:irisCols[(i+ri)%irisCols.length],role:"iris",seed:seed++,glyph:i%9===0?"✿":null});
-    }
-  });
-  // pupil — a night field holding one tiny golden heart (the eye again, inside)
-  const pr=Rx*0.17;
-  for(let gy=-pr;gy<=pr;gy+=Math.max(6,Rx/26)){
-    for(let gx=-pr;gx<=pr;gx+=Math.max(6,Rx/26)){
-      if(gx*gx+gy*gy<=pr*pr) pts.push({x:cx+gx,y:cy+gy,order:0.7,color:"#1e3a8a",role:"pupil",seed:seed++});
-    }
-  }
-  for(const p of heartRaw(2,42)){
-    pts.push({x:cx+p.x*Rx*0.011,y:cy+p.y*Rx*0.011,order:0.9,color:"#fbbf24",role:"pupil",seed:seed++,glyph:"♥"});
-  }
-  return pts;
-}
-function treePointsGen(w,h){
+function buildTreeSkeleton(){
   const rand=mulberry32(20260101);
-  const cell=clamp(Math.min(w,h)/44,9,15);
-  const pts=[]; let seed=1;
-  const push=(x,y,role,order)=>pts.push({x:x,y:y,order:clamp(order,0,1),color:"#ffffff",role:role,seed:seed++});
-  function grow(x,y,angle,len,depth,dist){
-    const steps=Math.max(2,Math.ceil(len/cell));
-    const widths=depth===0?[-1,0,1]:(depth===1?[0,1]:[0]);
-    for(let s=1;s<=steps;s++){
-      const px=x+Math.cos(angle)*len*(s/steps), py=y+Math.sin(angle)*len*(s/steps);
-      const order=clamp((dist+len*(s/steps))/(h*1.35),0,1);
-      for(const off of widths){
-        push(px-Math.sin(angle)*off*cell*0.55+(rand()-.5)*2, py+Math.cos(angle)*off*cell*0.55+(rand()-.5)*2, depth===0?"trunk":"branch", order);
-      }
-    }
-    const ex=x+Math.cos(angle)*len, ey=y+Math.sin(angle)*len, nd=dist+len;
-    if(depth>=7||len<cell*2.4){
-      const radius=Math.min(w,h)*(depth>=7?0.08:0.052), n=depth>=7?30:16;
-      for(let i=0;i<n;i++){
-        push(ex+(rand()+rand()-1)*radius, ey+(rand()+rand()-1)*radius*0.72, rand()<0.1?"fruit":"canopy", clamp(nd/(h*1.35)+rand()*0.06,0,1));
-      }
-      return;
-    }
-    const kids=(rand()<0.3&&depth<4)?3:2;
+  const segs=[], tips=[];
+  function grow(x,y,angle,len,depth){
+    const x2=x+Math.cos(angle)*len, y2=y+Math.sin(angle)*len;
+    segs.push({x1:x,y1:y,x2:x2,y2:y2,w:depth===0?0.030:(depth===1?0.020:(depth===2?0.013:0.008)),depth:depth});
+    if(depth>=6||len<0.11){ tips.push({x:x2,y:y2}); return; }
+    const kids=(rand()<0.32&&depth<3)?3:2;
     for(let k=0;k<kids;k++){
-      const spread=(0.3+rand()*0.38)*(kids===2?(k===0?-1:1):k-1);
-      grow(ex,ey,angle+spread,len*(0.7+rand()*0.14),depth+1,nd);
+      const spread=(0.28+rand()*0.34)*(kids===2?(k===0?-1:1):k-1);
+      grow(x2,y2,angle+spread,len*(0.72+rand()*0.1),depth+1);
     }
   }
-  grow(w*0.5,h*0.94,-Math.PI/2+(rand()-.5)*0.06,h*0.23,0,0);
-  for(let gx=w*0.04;gx<w*0.96;gx+=cell*0.95){
-    push(gx,h*0.94+(rand()-.5)*4,"ground",rand()*0.05);
-    if(rand()<0.22){ push(gx+2,h*0.94-cell*0.7,"canopy",0.12); push(gx+4,h*0.94-cell*1.25,"canopy",0.14); }
-  }
-  if(w>330){
-    const mini=heartRaw(1,30);
-    for(const c of [0.42,0.58]) for(const p of mini) push(w*c+p.x*cell*0.34,h*0.885+p.y*cell*0.34,"glow",0.92+p.order*0.06);
-    for(const c of [0.3,0.7]){ for(let i=0;i<14;i++){ const a=i/14*Math.PI*2; push(w*c+Math.cos(a)*cell*0.85,h*0.8+Math.sin(a)*cell*0.95,"glow",0.95); } push(w*c,h*0.8,"glow",0.95); }
-  }
-  return pts;
+  grow(0,-0.84,Math.PI/2+(rand()-0.5)*0.07,0.40,0);
+  return {segs:segs,tips:tips,rand:rand};
 }
-const CANOPY={
-  night:["#86efac","#4ade80","#bbf7d0","#22c55e"],
-  spring:["#f9a8d4","#f472b6","#fbcfe8","#fda4af","#f9f29b"],
-  summer:["#4ade80","#22c55e","#a3e635","#34d399","#86efac"],
-  autumn:["#fb923c","#f97316","#ef4444","#facc15","#ea580c"],
-  winter:["#e2e8f0","#cbd5e1","#f8fafc","#7dd3fc"]
-};
-const TRUNK=["#b45309","#92400e","#78350f","#a16207"];
-function seasonalColor(season,role,seed){
-  const rand=mulberry32(seed*7919+13);
-  const pick=a=>a[Math.floor(rand()*a.length)%a.length];
-  if(role==="canopy") return pick(CANOPY[season]);
-  if(role==="fruit") return season==="winter"?pick(CANOPY.winter):pick(["#fbbf24","#f59e0b","#fde68a"]);
-  if(role==="ground") return season==="winter"?"#e2e8f0":(season==="autumn"?"#92400e":"#166534");
-  if(role==="glow") return "#fcd34d";
-  return pick(TRUNK);
+function applyLily(F,cx,cy,scale){
+  const {cols,rows}=L;
+  for(let cyi=0;cyi<rows;cyi++){
+    const v=vOfRow(cyi);
+    for(let cxi=0;cxi<cols;cxi++){
+      const u=uOfCol(cxi);
+      if(Math.abs(u-cx)>scale*1.7||Math.abs(v-cy)>scale*1.7) continue;
+      const idx=cyi*cols+cxi;
+      let best=-1e9,bestRole=0;
+      for(let k=0;k<6;k++){
+        const a=k/6*Math.PI*2+0.5;
+        const px=cx+Math.cos(a)*scale*0.52, py=cy+Math.sin(a)*scale*0.52;
+        const d=sdEllipseRot(u,v,px,py,scale*0.62,scale*0.20,a);
+        if(-d>best){ best=-d; bestRole=R.lily; }
+      }
+      // stamens: three-segment curves bowing up and out, gold tips
+      for(let k=0;k<7;k++){
+        const a=k/7*Math.PI*2+0.9;
+        let px=cx,py=cy;
+        for(let s=1;s<=3;s++){
+          const t=s/3;
+          const nx=cx+Math.cos(a)*scale*1.25*t, ny=cy+Math.sin(a)*scale*1.05*t-Math.sin(t*Math.PI)*scale*0.22+s*0.0;
+          const d=sdSeg(u,v,px,py,nx,ny);
+          const tip=t===1;
+          if(-d+ (tip?0.004:0) >best && d<scale*0.05){ best=-d+(tip?0.004:0); bestRole=tip?R.lilyTip:R.lily; }
+          px=nx; py=ny;
+        }
+      }
+      if(best>0&&bestRole!==0){
+        const cur=F.depth[idx];
+        if(best>cur*0.09){ F.depth[idx]=Math.max(cur,best/0.09*0.85); F.role[idx]=bestRole; F.tone[idx]=clamp(best/(scale*0.5),0,1); }
+      }
+    }
+  }
 }
-/* the tower, drawn beam by beam — after paris_new_year.py */
-function towerPoints(cx,baseY,topY,width){
-  const pts=[]; let seed=20000;
-  const H=baseY-topY;
-  const halfAt=u=>{ // u: 0 at base → 1 at top
+function fieldTree(season,withLily){
+  const F=newField();
+  const {segs,tips}=buildTreeSkeleton();
+  const canopies=[{x:0,y:0.44,rx:0.56,ry:0.30},{x:-0.38,y:0.34,rx:0.34,ry:0.22},{x:0.38,y:0.36,rx:0.36,ry:0.24}];
+  for(const t of tips) canopies.push({x:t.x,y:t.y,rx:0.15,ry:0.11});
+  const {cols,rows}=L;
+  for(let r=0;r<rows;r++){
+    const v=vOfRow(r);
+    for(let c=0;c<cols;c++){
+      const u=uOfCol(c), idx=r*cols+c;
+      let depth=-1e9, role=R.none;
+      for(const s of segs){
+        const d=sdSeg(u,v,s.x1,s.y1,s.x2,s.y2)-s.w;
+        if(-d>depth){ depth=-d; role=s.depth===0?R.trunk:R.branch; }
+      }
+      for(const e of canopies){
+        const d=sdEllipse(u,v,e.x,e.y,e.rx,e.ry);
+        if(-d>depth+0.004){ depth=-d; role=R.canopy; }
+      }
+      // the couple's spot: two tiny golden hearts + lanterns at the base
+      for(const hx of [-0.15,0.15]){
+        const f=heartF((u-hx)/0.085,(v+0.60)/0.085);
+        if(f<0&&-f*0.05>depth){ depth=-f*0.05; role=R.gold; }
+      }
+      for(const lx of [-0.36,0.36]){
+        const d=Math.hypot(u-lx,v+0.52)-0.035;
+        if(d<0&&-d>depth){ depth=-d; role=R.gold; }
+      }
+      if(role===R.none&&v<-0.82){
+        role=R.ground; depth=0.035;
+      } else if(role===R.none&&v<-0.74&&hash2(c,r)<0.14){
+        role=R.canopy; depth=0.03;
+      }
+      if(depth>0){
+        F.depth[idx]=clamp(depth/0.085,0,1);
+        F.role[idx]=role;
+        F.tone[idx]=hash2(c*3,r*7);
+        F.growth[idx]=clamp((v+0.86)/1.78*0.88+hash2(c,r)*0.1,0,1);
+      } else { F.growth[idx]=clamp((v+0.86)/1.78,0,1); }
+    }
+  }
+  if(withLily) applyLily(F,0,0.40,0.20);
+  return F;
+}
+function fieldEye(){
+  const F=newField(); const {cols,rows}=L;
+  for(let r=0;r<rows;r++){
+    const v=vOfRow(r);
+    for(let c=0;c<cols;c++){
+      const u=uOfCol(c), idx=r*cols+c;
+      const dEye=Math.max(Math.hypot(u,v-0.38)-0.95, Math.hypot(u,v+0.38)-0.95);
+      let depth=-dEye, role=R.eye;
+      const rad=Math.hypot(u,v);
+      const th=Math.atan2(v,u);
+      const rIris=0.40*(1+0.10*Math.cos(6*th));
+      if(rad<rIris){
+        role=R.iris; depth=(rIris-rad);
+        if(rad<0.175){
+          role=R.pupil; depth=0.12;
+          const f=heartF(u/0.075,(v-0.01)/0.075);
+          if(f<0){ role=R.gold; depth=0.10; }
+        }
+      }
+      if(depth>0){
+        F.depth[idx]=clamp(depth/0.15,0,1);
+        F.role[idx]=role;
+        F.tone[idx]=hash2(c,r);
+        F.growth[idx]=clamp(rad/0.85,0,1);
+      }
+    }
+  }
+  return F;
+}
+function fieldHeart(){
+  const F=newField(); const {cols,rows}=L;
+  for(let r=0;r<rows;r++){
+    const v=vOfRow(r);
+    for(let c=0;c<cols;c++){
+      const u=uOfCol(c), idx=r*cols+c;
+      const X=u/0.52, Y=(v-0.03)/0.50;
+      const f=heartF(X,Y);
+      if(f<0){
+        F.depth[idx]=clamp(Math.pow(clamp(-f*1.7,0,1),0.7),0,1);
+        F.role[idx]=R.heart;
+        F.tone[idx]=clamp((X+1)/2,0,1);
+        F.growth[idx]=clamp(Math.hypot(u*0.8,v)/1.05,0,1);
+      }
+    }
+  }
+  applyLily(F,0,0.03,0.19);
+  // lily cells grow last
+  for(let i=0;i<F.role.length;i++) if(F.role[i]===R.lily||F.role[i]===R.lilyTip) F.growth[i]=Math.max(F.growth[i],0.55);
+  return F;
+}
+function makeTowerField(cx,base,top,wd){
+  const halfAt=u=>{
     if(u<0.18) return lerp(0.30,0.115,Math.pow(u/0.18,0.8));
     if(u<0.35) return lerp(0.115,0.058,Math.pow((u-0.18)/0.17,0.85));
-    return 0.016+0.042*Math.pow(1-(u-0.35)/0.65,2);
+    return 0.016+0.042*Math.pow(Math.max(0,1-(u-0.35)/0.65),2);
   };
-  const golds=["#fbbf24","#f59e0b","#fde68a","#fcd34d"];
-  const rows=110;
-  for(let i=0;i<=rows;i++){
-    const u=i/rows, y=baseY-u*H, hw=halfAt(u)*width;
-    for(const side of [-1,1]){
-      for(let k=0;k<2;k++){
-        pts.push({x:cx+side*hw*(k?0.86:1)+(Math.random()-.5)*2,y:y,order:u,color:golds[(i+k)%golds.length],role:"tower",seed:seed++});
-      }
+  return function(u,v){
+    const hf=(v-base)/(top-base);
+    if(hf<0||hf>1.12) return {depth:-0.05,role:R.none,tone:0};
+    if(hf>1){ // spire + beacon (sized in whole cells so they always land)
+      const dBeacon=0.052-Math.hypot(u-cx,v-(top+ (top-base)*0.045));
+      if(dBeacon>0) return {depth:dBeacon/0.052,role:R.gold,tone:clamp(hf,0,1)};
+      const dSpire=0.021-Math.abs(u-cx);
+      return dSpire>0?{depth:clamp(dSpire/0.021,0,1),role:R.tower,tone:1}:{depth:-0.02,role:R.none,tone:0};
     }
-    if(i%3===0){ // the seine reflection of the tower's edge
-      pts.push({x:cx-hw,y:baseY+(baseY-y)*0.42,order:u,color:"#8a6d2f",role:"reflect",seed:seed++,alphaMul:0.4});
-      pts.push({x:cx+hw,y:baseY+(baseY-y)*0.42,order:u,color:"#8a6d2f",role:"reflect",seed:seed++,alphaMul:0.4});
+    const half=halfAt(hf)*wd;
+    const dxa=Math.abs(u-cx);
+    const legT=0.044*(1-hf*0.30);
+    let depth=legT-Math.abs(dxa-half);
+    let role=R.tower;
+    // cross beams (about one character row thick)
+    for(const bh of [0.17,0.35,0.55,0.72,0.86]){
+      const bd=0.034-Math.abs(v-(base+bh*(top-base)));
+      if(bd>depth&&dxa<half){ depth=bd; role=R.beam; }
     }
-  }
-  // cross beams
-  for(const u of [0.16,0.35,0.55,0.72,0.86]){
-    const y=baseY-u*H, hw=halfAt(u)*width, n=Math.max(4,Math.round(hw/7));
-    for(let i=0;i<=n;i++) pts.push({x:cx-hw+2*hw*(i/n),y:y,order:u,color:"#fde68a",role:"tower",seed:seed++});
-    // X brace between beams
-    if(u<0.8) for(let i=0;i<=8;i++){ const t=i/8; pts.push({x:cx-hw+2*hw*t,y:y-(t*H*0.09),order:u,color:"#f59e0b",role:"tower",seed:seed++}); }
-  }
-  // the arch
-  for(let i=0;i<=40;i++){
-    const a=Math.PI*(i/40);
-    pts.push({x:cx+Math.cos(a)*width*0.19,y:baseY-Math.sin(a)*width*0.11,order:0.05,color:"#fbbf24",role:"tower",seed:seed++});
-  }
-  // spire + beacon
-  for(let i=0;i<=16;i++) pts.push({x:cx,y:topY-H*0.03-(i/16)*H*0.05,order:1,color:"#fde68a",role:"tower",seed:seed++});
-  for(let i=0;i<10;i++){ const a=i/10*Math.PI*2; pts.push({x:cx+Math.cos(a)*11,y:topY-H*0.055+Math.sin(a)*11,order:1,color:"#ffffff",role:"glow",seed:seed++,glyph:"✦"}); }
-  // river sparkle line
-  for(let x=cx-width*0.85;x<cx+width*0.85;x+=9) pts.push({x:x,y:baseY+5+Math.random()*3,order:0.5,color:"#93c5fd",role:"reflect",seed:seed++,alphaMul:0.5});
-  return pts;
+    // the arch — hollow it out
+    const dArch=sdEllipse(u,v,cx,base,halfAt(0)*wd*0.82,(top-base)*0.15);
+    if(dArch<0) depth=-0.01;
+    return {depth:clamp(depth/0.040,0,1),role:depth>0?role:R.none,tone:clamp(hf,0,1)};
+  };
 }
-function textPoints(w,h,box){
+function fieldTowerScene(){
+  const F=newField(); const {cols,rows}=L;
+  const cx=Math.min(0.55,uMax()*0.45), base=-0.58, top=0.72;
+  const at=makeTowerField(cx,base,top,1.18);
+  for(let r=0;r<rows;r++){
+    const v=vOfRow(r);
+    for(let c=0;c<cols;c++){
+      const u=uOfCol(c), idx=r*cols+c;
+      let res;
+      if(v>=base-0.001){
+        res=at(u,v);
+      } else {
+        // Seine reflection: mirror below the river line, squashed, wobbling
+        const vm=base+(base-v)*0.52;
+        const wob=Math.sin(v*46+c*0.05)*0.006*(base-v+0.2);
+        res=at(u+wob*3,vm);
+        if(res.depth>0){ res={depth:res.depth*0.75,role:R.reflect,tone:res.tone}; }
+      }
+      if(res.depth>0&&res.role!==R.none){
+        F.depth[idx]=res.depth; F.role[idx]=res.role; F.tone[idx]=res.tone;
+        F.growth[idx]=res.role===R.reflect?1:clamp(res.tone*0.92+hash2(c,r)*0.06,0,1);
+      } else F.growth[idx]=1;
+    }
+  }
+  return F;
+}
+function fieldFinale(){
+  const F=newField(); const {cols,rows}=L;
+  // 1) text mask at grid resolution (supersampled 3x)
+  const SS=3;
   const off=document.createElement("canvas");
-  off.width=Math.max(2,Math.floor(w)); off.height=Math.max(2,Math.floor(h));
-  const c=off.getContext("2d",{willReadFrequently:true});
-  if(!c) return [];
+  off.width=cols*SS; off.height=rows*SS;
+  const oc=off.getContext("2d",{willReadFrequently:true});
+  const um=uMax();
+  const boxU0=-Math.min(um*0.82,1.25), boxU1=um*0.30;
+  const pxOfU=u=> (colOfU(u)+0.5)/cols*off.width;
+  const pyOfV=v=> (rowOfV(v)+0.5)/rows*off.height;
+  const boxW=pxOfU(boxU1)-pxOfU(boxU0), boxCx=(pxOfU(boxU0)+pxOfU(boxU1))/2, boxCy=(pyOfV(0.62)+pyOfV(-0.55))/2;
   const lines=["HAPPY","NEW YEAR","2027"];
-  let fs=Math.floor(box.h*0.34);
-  const setF=s=>{c.font="900 "+s+"px Arial, sans-serif";};
+  let fs=off.height*0.20;
+  const setF=s=>{ oc.font="900 "+s+"px Arial, sans-serif"; };
   setF(fs);
-  while(fs>16&&Math.max(...lines.map(l=>c.measureText(l).width))>box.w*0.92){ fs-=4; setF(fs); }
-  const lineH=fs*1.18, totalH=lineH*lines.length;
-  c.textAlign="center"; c.textBaseline="middle"; c.fillStyle="#fff";
-  lines.forEach((line,i)=>c.fillText(line,box.x+box.w/2,box.y+box.h/2-totalH/2+lineH*(i+0.5)));
-  const img=c.getImageData(0,0,off.width,off.height).data;
-  const gap=Math.max(7,Math.min(w,h)/52);
-  const pts=[]; let seed=30000;
-  for(let y=Math.floor(box.y);y<box.y+box.h;y+=gap){
-    for(let x=Math.floor(box.x);x<box.x+box.w;x+=gap){
-      if(img[(Math.floor(y)*off.width+Math.floor(x))*4+3]>120){
-        const t=clamp((x-box.x)/box.w,0,1);
-        const color=t<0.5?mixHex("#fbbf24","#fb7185",t*2):mixHex("#fb7185","#a78bfa",(t-0.5)*2);
-        pts.push({x:x,y:y,order:clamp((x+y)/(w+h),0,1),color:color,role:"glow",seed:seed++});
+  while(fs>14&&Math.max(...lines.map(l=>oc.measureText(l).width))>boxW*0.94){ fs-=4; setF(fs); }
+  const lineH=fs*1.16;
+  oc.textAlign="center"; oc.textBaseline="middle"; oc.fillStyle="#fff";
+  lines.forEach((line,i)=>oc.fillText(line,boxCx,boxCy-lineH+(i*lineH)));
+  const img=oc.getImageData(0,0,off.width,off.height).data;
+  const mask=new Uint8Array(cols*rows);
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+    const px=Math.floor((c+0.5)*SS), py=Math.floor((r+0.5)*SS);
+    mask[r*cols+c]=img[(py*off.width+px)*4+3]>110?1:0;
+  }
+  for(let r=0;r<rows;r++){
+    const v=vOfRow(r);
+    for(let c=0;c<cols;c++){
+      const u=uOfCol(c), idx=r*cols+c;
+      if(mask[idx]){
+        let n=0;
+        for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+          const rr=r+dy,cc=c+dx;
+          if(rr>=0&&rr<rows&&cc>=0&&cc<cols&&mask[rr*cols+cc]) n++;
+        }
+        F.depth[idx]=clamp(n/7,0,1);
+        F.role[idx]=R.text;
+        F.tone[idx]=clamp((u-boxU0)/Math.max(0.2,(boxU1-boxU0)),0,1);
+        F.growth[idx]=clamp((u-boxU0)/Math.max(0.2,(boxU1-boxU0)),0,1);
       }
     }
   }
-  return pts;
+  // 2) the tower keeps watch on the right
+  const cx=um*0.68, base=-0.60, top=0.66;
+  const at=makeTowerField(cx,base,top,0.62);
+  for(let r=0;r<rows;r++){
+    const v=vOfRow(r);
+    for(let c=0;c<cols;c++){
+      const u=uOfCol(c), idx=r*cols+c;
+      if(u<boxU1+0.05) continue;
+      const res=at(u,v);
+      if(res.depth>0&&res.role!==R.none&&F.role[idx]===R.none){
+        F.depth[idx]=res.depth; F.role[idx]=res.role; F.tone[idx]=res.tone;
+        F.growth[idx]=0.15+clamp(res.tone,0,1)*0.7;
+      }
+    }
+  }
+  return F;
+}
+function buildField(sceneId){
+  const key=sceneId+"@"+L.cols+"x"+L.rows;
+  if(fieldCache.has(key)) return fieldCache.get(key);
+  let F;
+  switch(sceneId){
+    case "found": F=fieldEye(); break;
+    case "grow": F=fieldTree("night",false); break;
+    case "spring": F=fieldTree("spring",false); break;
+    case "summer": F=fieldTree("summer",true); break;
+    case "autumn": F=fieldTree("autumn",false); break;
+    case "winter": F=fieldTree("winter",false); break;
+    case "heart": F=fieldHeart(); break;
+    case "paris": F=fieldTowerScene(); break;
+    case "finale": F=fieldFinale(); break;
+    default: F=newField();
+  }
+  fieldCache.set(key,F);
+  return F;
+}
+function sampleField(F,u,v){
+  const fx=colOfU(u), fy=rowOfV(v);
+  const x0=Math.floor(fx), y0=Math.floor(fy);
+  const tx=clamp(fx-x0,0,1), ty=clamp(fy-y0,0,1);
+  const at=(xx,yy)=>{ if(xx<0||yy<0||xx>=L.cols||yy>=L.rows) return 0; return F.depth[yy*L.cols+xx]; };
+  const roleAt=(xx,yy)=>{ if(xx<0||yy<0||xx>=L.cols||yy>=L.rows) return 0; return F.role[yy*L.cols+xx]; };
+  const toneAt=(xx,yy)=>{ if(xx<0||yy<0||xx>=L.cols||yy>=L.rows) return 0; return F.tone[yy*L.cols+xx]; };
+  const grAt=(xx,yy)=>{ if(xx<0||yy<0||xx>=L.cols||yy>=L.rows) return 1; return F.growth[yy*L.cols+xx]; };
+  const d=lerp(lerp(at(x0,y0),at(x0+1,y0),tx),lerp(at(x0,y0+1),at(x0+1,y0+1),tx),ty);
+  const ri=Math.round(fy)*L.cols+Math.round(fx);
+  const inB=ri>=0&&ri<F.role.length;
+  return {depth:d,role:inB?F.role[ri]:0,tone:inB?F.tone[ri]:0,growth:inB?F.growth[ri]:1,
+    _roleNear:roleAt(Math.round(fx),Math.round(fy))};
 }
 
-/* ═══════════════════ film timeline ═══════════════════ */
+/* ════════════════ palettes: colour from role + depth (light) ════════════════ */
+const CANOPY_PAIR={
+  night:["#14532d","#22c55e","#86efac"],
+  spring:["#831843","#f472b6","#fbcfe8"],
+  summer:["#14532d","#22c55e","#a3e635"],
+  autumn:["#7c2d12","#f97316","#fbbf24"],
+  winter:["#334155","#94a3b8","#e2e8f0"]
+};
+function paletteColor(sceneId,role,depth,tone){
+  const season=sceneId==="spring"?"spring":sceneId==="summer"?"summer":sceneId==="autumn"?"autumn":sceneId==="winter"?"winter":"night";
+  let base,rim=null;
+  switch(role){
+    case R.trunk: base=mix3("#241a12","#6b4a2f","#b98a5a",tone); break;
+    case R.branch: base=mix3("#2e2115","#7c5a38","#c9a06a",tone); break;
+    case R.canopy: { const p=CANOPY_PAIR[season]; base=mix3(p[0],p[1],p[2],0.25+tone*0.55); rim=hexRgb(p[2]); break; }
+    case R.ground: base=mix3("#04150b","#14532d","#166534",tone*0.6); break;
+    case R.lily: base=mix3("#1e3a8a","#3b82f6","#bfdbfe",tone); rim=hexRgb("#fbbf24"); break;
+    case R.lilyTip: base=mix3("#b45309","#f59e0b","#fde68a",tone); break;
+    case R.heart: base=mix3("#881337","#f43f5e","#fbcfe8",tone); rim=hexRgb("#fbbf24"); break;
+    case R.tower: base=mix3("#92400e","#f59e0b","#fde68a",tone); break;
+    case R.beam: base=mix3("#b45309","#fbbf24","#fef3c7",tone); break;
+    case R.reflect: { const b=mix3("#0f2233","#44586e","#8a6d2f",tone); base=[b[0]*0.55,b[1]*0.55,b[2]*0.55]; break; }
+    case R.text: base=mix3("#d97706","#fb7185","#c4b5fd",tone); rim=hexRgb("#ffffff"); break;
+    case R.iris: base=mix3("#1e3a8a","#3b82f6","#bfdbfe",tone); rim=hexRgb("#f9a8d4"); break;
+    case R.pupil: base=mix3("#020617","#172554","#1e40af",tone); break;
+    case R.gold: base=mix3("#b45309","#f59e0b","#fde68a",tone); break;
+    case R.eye: base=mix3("#312e81","#818cf8","#e0e7ff",tone); rim=hexRgb("#f9a8d4"); break;
+    default: base=[200,200,220];
+  }
+  return shade(base,depth,rim);
+}
+const BG_STOPS={
+  found:["#05030f","#1e1b4b","#3b0764"], grow:["#05030f","#1e1b4b","#500724"],
+  spring:["#1e1b4b","#6d28d9","#881337"], summer:["#02141d","#064e3b","#14532d"],
+  autumn:["#170a02","#7c2d12","#451a03"], winter:["#020617","#1e293b","#334155"],
+  heart:["#160318","#500724","#1e1b4b"], paris:["#020617","#1e1b4b","#713f12"],
+  finale:["#020617","#2e1065","#500724"]
+};
+
+/* ════════════════ timeline ════════════════ */
 const PHASES=[
- {id:"found",   label:"I Found You",                 caption:"In all that noise… I found you. 💞", dur:7,  season:"night"},
- {id:"grow",    label:"The Tree Grows",              caption:"…and your words grew a world.", dur:8,  season:"night"},
- {id:"spring",  label:"Flowers Grew",                caption:"Flowers grew instead — and breathed 🌸", dur:7,  season:"spring"},
- {id:"summer",  label:"The Infinite Lily",           caption:"One blue lily in the canopy, blooming forever ♾️", dur:7,  season:"summer"},
- {id:"autumn",  label:"Golden Autumn",               caption:"Autumn turned every word to gold 🍂", dur:6,  season:"autumn"},
- {id:"winter",  label:"Winter",                      caption:"Winter couldn't freeze it ❄️", dur:5,  season:"winter"},
- {id:"heart",   label:"Flower Heart",                caption:"A heart of flowers, beating sixty times a minute 💗", dur:8,  season:"night"},
- {id:"paris",   label:"Paris · Midnight",            caption:"Paris, one minute to midnight… 🗼", dur:6,  season:"night"},
- {id:"finale",  label:"Happy New Year",              caption:"", dur:6,  season:"night"},
+ {id:"found",  label:"I Found You",            caption:"In all that noise… I found you. 💞", dur:7, season:"night",  reveal:[0.0,0.55]},
+ {id:"grow",   label:"The Tree Grows",         caption:"…and your words grew a world.", dur:8, season:"night",  reveal:[0.0,0.75]},
+ {id:"spring", label:"Flowers Grew",           caption:"Flowers grew instead — and breathed 🌸", dur:7, season:"spring", reveal:[0,0]},
+ {id:"summer", label:"The Infinite Lily",      caption:"One blue lily in the canopy, blooming forever ♾️", dur:7, season:"summer", reveal:[0,0]},
+ {id:"autumn", label:"Golden Autumn",          caption:"Autumn turned every word to gold 🍂", dur:6, season:"autumn", reveal:[0,0]},
+ {id:"winter", label:"Winter",                 caption:"Winter couldn't freeze it ❄️", dur:5, season:"winter", reveal:[0,0]},
+ {id:"heart",  label:"Flower Heart",           caption:"A heart of flowers, beating sixty times a minute 💗", dur:8, season:"night", reveal:[0.0,0.4]},
+ {id:"paris",  label:"Paris · Midnight",       caption:"Paris, one minute to midnight… 🗼", dur:6, season:"night", reveal:[0.05,0.65]},
+ {id:"finale", label:"Happy New Year",         caption:"", dur:6, season:"night", reveal:[0.05,0.5]},
 ];
 const TOTAL=PHASES.reduce((s,p)=>s+p.dur,0);
 const STARTS=[]; { let a=0; for(const p of PHASES){ STARTS.push(a); a+=p.dur; } }
 function phaseAt(sec){
   let acc=0;
-  for(let i=0;i<PHASES.length;i++){ if(sec<acc+PHASES[i].dur) return {phase:PHASES[i],index:i}; acc+=PHASES[i].dur; }
-  return {phase:PHASES[PHASES.length-1],index:PHASES.length-1};
+  for(let i=0;i<PHASES.length;i++){ if(sec<acc+PHASES[i].dur) return {phase:PHASES[i],index:i,local:sec-acc}; acc+=PHASES[i].dur; }
+  const last=PHASES[PHASES.length-1];
+  return {phase:last,index:PHASES.length-1,local:last.dur};
+}
+function ensureStars(){
+  if(starCache&&starCache.cols===L.cols) return starCache;
+  const rand=mulberry32(4242);
+  const st=[];
+  for(let i=0;i<90;i++) st.push({u:(rand()*2-1)*uMax()*0.98,v:rand()*1.05-0.15,ph:rand()*6.28,sp:0.6+rand()*1.8,ch:ramp[Math.floor(rand()*3)]||"."});
+  starCache={cols:L.cols,stars:st};
+  return starCache;
+}
+function ambientSparks(sec,phase){
+  const out=[]; const um=uMax();
+  const cfg={
+    spring:{n:24,chars:["✿","❀","•"],cols:["#f9a8d4","#f472b6","#fbcfe8"],speed:0.06},
+    summer:{n:14,chars:["•","·"],cols:["#fde68a","#86efac"],speed:0.035},
+    autumn:{n:26,chars:["•","o","*"],cols:["#fb923c","#f97316","#facc15"],speed:0.08},
+    winter:{n:42,chars:["*",".","•"],cols:["#ffffff","#e2e8f0","#bae6fd"],speed:0.07}
+  }[phase.season];
+  if(!cfg) return out;
+  for(let k=0;k<cfg.n;k++){
+    const h1=hash2(k*3+1,77), h2=hash2(k*5+2,31);
+    const cyc=fract(sec*cfg.speed*(0.7+h1*0.6)+h2);
+    const u=(h1*2-1)*um*0.96+Math.sin(sec*0.9+k)*0.03;
+    const v=1.05-cyc*2.2;
+    const a=Math.sin(cyc*Math.PI);
+    out.push({u:u,v:v,ch:cfg.chars[k%cfg.chars.length],color:cfg.cols[k%cfg.cols.length],alpha:0.35+a*0.6,size:0});
+  }
+  return out;
+}
+function computeFrame(sec){
+  const {phase,index,local}=phaseAt(sec);
+  const dur=phase.dur;
+  const F=buildField(phase.id);
+  const zoom=1+0.05*(local/dur);
+  const breath=(phase.id==="spring"||phase.id==="summer")?1+0.028*Math.sin(sec*2*Math.PI/4):1;
+  const beat=phase.id==="heart"?1+0.045*Math.pow(Math.max(0,Math.sin(sec*2*Math.PI*1.0)),3):1;
+  const lilyPulse=(phase.id==="summer"||phase.id==="heart")?1+0.09*Math.sin(sec*1.5):1;
+  // eye blink: opens, then closes before the cut
+  let eyeOpen=1;
+  if(phase.id==="found"){
+    const lt=local/dur;
+    eyeOpen=lt<0.18?lerp(0.15,1,lt/0.18):(lt>0.9?lerp(1,0.22,(lt-0.9)/0.1):1);
+  }
+  const [r0,r1]=phase.reveal;
+  const prog=r1>r0?clamp((local/dur-r0)/Math.max(0.001,(r1-r0)),0,1):1;
+  const rows=[];
+  for(let r=0;r<L.rows;r++){
+    const v0=vOfRow(r);
+    let segs=[], segStart=-1, segText="", segColor="";
+    const flush=()=>{ if(segStart>=0&&segText){ segs.push({col:segStart,text:segText,color:segColor}); } segStart=-1; segText=""; segColor=""; };
+    for(let c=0;c<L.cols;c++){
+      const u0=uOfCol(c);
+      // transforms (inverse) — sample the calm field, then let light speak
+      let u=u0/zoom, vv=v0/zoom;
+      if(phase.id==="spring"||phase.id==="summer"){ const s=breath; u=(u); vv=0.38+(vv-0.38)/s; }
+      if(phase.id==="heart"){ u=u0/beat/zoom; vv=0.03+(v0/zoom-0.03)/beat; }
+      if(phase.id==="found"){ vv=vv/Math.max(0.12,eyeOpen); }
+      if(phase.id==="summer"||phase.id==="heart"){
+        // lily pulse around its centre
+        const lc=phase.id==="summer"?{x:0,y:0.40}:{x:0,y:0.03};
+        const dx=u-lc.x, dy=vv-lc.y;
+        if(Math.hypot(dx,dy)<0.45){ u=lc.x+dx/lilyPulse; vv=lc.y+dy/lilyPulse; }
+      }
+      const s=sampleField(F,u,vv);
+      let depth=s.depth;
+      if(depth<=0.015){ flush(); continue; }
+      if(prog<1){ depth*=clamp((prog-s.growth)*7,0,1); if(depth<=0.015){ flush(); continue; } }
+      const role=s._roleNear||s.role;
+      const gi=clamp(Math.floor(Math.pow(depth,0.78)*(ramp.length-1)),0,ramp.length-1);
+      let ch=ramp[gi];
+      const hsh=hash2(c,r);
+      if(depth>0.55&&hsh<0.10&&((phase.id==="spring"&&role===R.canopy)||role===R.heart||role===R.iris)) ch="✿";
+      else if(role===R.lilyTip&&hsh<0.5) ch="✦";
+      else if(role===R.gold&&hsh<0.35&&phase.id==="heart") ch="✿";
+      else if(role===R.gold&&depth>0.4) ch="♥";
+      const color=paletteColor(phase.id,role,depth,s.tone);
+      if(segStart<0||color!==segColor||ch===" "){ flush(); segStart=c; segText=ch; segColor=color; }
+      else segText+=ch;
+    }
+    flush();
+    rows.push(segs);
+  }
+  // sparks: ambient season layer
+  const sparks=ambientSparks(sec,phase);
+  // letter fireworks (paris + finale)
+  if(phase.id==="paris"||phase.id==="finale"){
+    const sched=phase.id==="paris"
+      ? [{t:0.7,u:-0.55,v:0.60,c:"#fbbf24"},{t:2.5,u:-0.12,v:0.76,c:"#fb7185"},{t:4.3,u:0.02,v:0.52,c:"#a78bfa"}]
+      : [{t:0.4,u:-0.65,v:0.64,c:"#fbbf24"},{t:1.9,u:0.08,v:0.78,c:"#fb7185"},{t:3.4,u:-0.28,v:0.48,c:"#f9a8d4"},{t:4.8,u:0.30,v:0.66,c:"#fde68a"}];
+    for(const b of sched){
+      const age=local-b.t;
+      if(age<0||age>1.7) continue;
+      const rad=age*0.30;
+      for(let k=0;k<10;k++){
+        const a=k/10*Math.PI*2+0.3;
+        for(const fr of [0.35,0.6,0.85,1]){
+          sparks.push({u:b.u+Math.cos(a)*rad*fr,v:b.v+Math.sin(a)*rad*fr*0.82-0.02*age,ch:fr===1?"✦":"·",color:b.c,alpha:(1-age/1.7)*0.95,size:0});
+        }
+      }
+    }
+  }
+  // words drifting in the sky (summer / autumn / paris)
+  const words=[];
+  if(["summer","autumn","paris"].includes(phase.id)&&wordList.length){
+    for(let k=0;k<6;k++){
+      const cyc=fract(sec/(10+k*1.7)+hash2(k,9));
+      const wm=uMax();
+      words.push({
+        u:clamp((hash2(k*7,3)*2-1)*wm*0.85+Math.sin(sec*0.6+k*2)*0.05,-wm*0.95,wm*0.95),
+        v:-1.05+cyc*2.15,
+        text:(k%3===0&&snippetList.length?snippetList[k%snippetList.length]:wordList[k%wordList.length]),
+        color:phase.id==="autumn"?"#fbbf24":phase.id==="paris"?"#fde68a":"#86efac",
+        alpha:Math.sin(cyc*Math.PI)*0.5
+      });
+    }
+  }
+  return {phase:phase,index:index,local:local,rows:rows,sparks:sparks,words:words,bg:BG_STOPS[phase.id]};
 }
 
-/* ═══════════════════ stage & particles ═══════════════════ */
-const stageEl=document.getElementById("stageWrap");
-const canvas=document.getElementById("gl");
-const ctx=canvas.getContext("2d");
+/* ════════════════ renderer (canvas) ════════════════ */
+const gradCache=new Map();
+function drawFrame(frame,alpha){
+  ctx.globalAlpha=alpha;
+  ctx.textAlign="left"; ctx.textBaseline="middle";
+  ctx.font=L.fs+"px ui-monospace,SFMono-Regular,Menlo,monospace";
+  for(let r=0;r<frame.rows.length;r++){
+    const y=L.offY+(r+0.5)*L.lineH;
+    for(const seg of frame.rows[r]){
+      ctx.fillStyle=seg.color;
+      ctx.fillText(seg.text,L.offX+seg.col*L.cellW,y);
+    }
+  }
+  ctx.globalAlpha=alpha;
+  // stars
+  const stars=ensureStars().stars;
+  ctx.font="12px ui-monospace,monospace"; ctx.fillStyle="#e0e7ff"; ctx.textAlign="center";
+  for(const s of stars){
+    ctx.globalAlpha=alpha*(0.10+0.4*Math.abs(Math.sin(elapsed*s.sp+s.ph)));
+    const px=L.offX+(colOfU(s.u)+0.5)*L.cellW, py=L.offY+(rowOfV(s.v)+0.5)*L.lineH;
+    ctx.fillText(s.ch,px,py);
+  }
+  // sparks
+  ctx.font="14px ui-monospace,monospace";
+  for(const sp of frame.sparks){
+    ctx.globalAlpha=alpha*clamp(sp.alpha,0,1);
+    ctx.fillStyle=sp.color;
+    const px=L.offX+(colOfU(sp.u)+0.5)*L.cellW, py=L.offY+(rowOfV(sp.v)+0.5)*L.lineH;
+    ctx.fillText(sp.ch,px,py);
+  }
+  // words in the sky
+  ctx.textAlign="center";
+  for(const w of frame.words){
+    ctx.globalAlpha=alpha*w.alpha;
+    ctx.fillStyle=w.color;
+    ctx.font="italic 600 15px Georgia,serif";
+    const px=L.offX+(colOfU(w.u)+0.5)*L.cellW, py=L.offY+(rowOfV(w.v)+0.5)*L.lineH;
+    ctx.fillText(w.text,px,py);
+  }
+  ctx.globalAlpha=1;
+  ctx.textAlign="left";
+}
+let elapsed=0, playing=false, started=false, ended=false;
+let lastT=performance.now(), lastUi=0, curPhaseIdx=-1;
 const captionEl=document.getElementById("caption");
 const chapterEl=document.getElementById("chapter");
 const timeEl=document.getElementById("timecode");
 const seekFill=document.getElementById("seekFill");
 const finaleNamesEl=document.getElementById("finaleNames");
-const name1El=document.getElementById("name1"), name2El=document.getElementById("name2");
-const textsEl=document.getElementById("texts"), statusEl=document.getElementById("status");
-
-let W=0,H=0,DPR=1;
-let particles=[], stars=[], fallers=[], floaters=[], bursts=[];
-let treeCache=null;
-let elapsed=0, playing=false, started=false, ended=false;
-let curPhaseIdx=-1, animT=0;
-let spawnAcc=0, wordAcc=0, burstAcc=0;
-let heartCenter={x:0,y:0}, lilyCenter={x:0,y:0};
-const gradCache=new Map();
-
-function initParticles(){
-  if(!W||particles.length) return;
-  const rand=mulberry32(99);
-  const count=Math.round(clamp(W*H/8500,650,1350));
-  particles=Array.from({length:count},()=>{
-    const x=rand()*W,y=rand()*H;
-    return {x:x,y:y,vx:0,vy:0,hx:x,hy:y,tx:x,ty:y,bx:x,by:y,r:180,g:180,b:210,tr:180,tg:180,tb:210,
-      char:pickChar(),sizeCat:Math.floor(rand()*3),alpha:0.35,alphaMul:1,activeAt:0,pointIdx:0,role:"",seed:Math.floor(rand()*100000),spring:0.028+rand()*0.03,glyph:null};
-  });
-  stars=Array.from({length:110},()=>({x:rand()*W,y:rand()*H*0.65,char:pickChar(),phase:rand()*Math.PI*2,speed:0.6+rand()*1.6}));
-}
-function resize(){
-  const r=stageEl.getBoundingClientRect();
-  const nw=Math.max(280,r.width), nh=Math.max(280,r.height);
-  const changed=Math.abs(nw-W)>4||Math.abs(nh-H)>4;
-  W=nw; H=nh; DPR=Math.min(2,window.devicePixelRatio||1);
-  canvas.width=W*DPR; canvas.height=H*DPR;
-  canvas.style.width=W+"px"; canvas.style.height=H+"px";
-  gradCache.clear();
-  if(changed){ treeCache=null; stars=[]; particles=[]; }
-  initParticles();
-  if(changed) curPhaseIdx=-1;
-}
-new ResizeObserver(resize).observe(stageEl);
-
-function assignTargets(pts,delayScale,explode){
-  if(!particles.length||!pts.length) return;
-  const order=pts.map((_,i)=>i);
-  for(let i=order.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=order[i]; order[i]=order[j]; order[j]=t; }
-  const cx=heartCenter.x||W/2, cy=heartCenter.y||H/2;
-  particles.forEach((p,i)=>{
-    const pi=order[i%order.length], pt=pts[pi], dup=i>=order.length;
-    p.tx=pt.x+(dup?(Math.random()-.5)*5:0); p.ty=pt.y+(dup?(Math.random()-.5)*5:0);
-    p.bx=p.tx; p.by=p.ty; p.pointIdx=pi; p.role=pt.role||"";
-    p.alphaMul=pt.alphaMul||1; p.glyph=pt.glyph||null;
-    const col=pt.color.startsWith("rgb")?pt.color:null;
-    if(col){ const m=col.match(/\d+/g).map(Number); p.tr=m[0]; p.tg=m[1]; p.tb=m[2]; }
-    else { const c=hexRgb(pt.color); p.tr=c[0]; p.tg=c[1]; p.tb=c[2]; }
-    if(p.glyph) p.char=p.glyph;
-    else if(Math.random()<0.5) p.char=pickChar();
-    p.activeAt=elapsed+pt.order*(delayScale||1.6)+Math.random()*0.25;
-    if(explode){
-      const dx=p.x-cx, dy=p.y-cy, d=Math.max(12,Math.hypot(dx,dy));
-      p.vx+=(dx/d)*(1.5+Math.random()*3); p.vy+=(dy/d)*(1.5+Math.random()*3);
-    }
-  });
-}
-function spawnBurst(x,y){
-  const palettes=["#fbbf24","#fb7185","#a78bfa","#38bdf8","#34d399","#f9a8d4"];
-  const color=palettes[Math.floor(Math.random()*palettes.length)];
-  const n=42+Math.floor(Math.random()*26);
-  for(let i=0;i<n;i++){
-    const a=i/n*Math.PI*2+Math.random()*0.2, sp=0.7+Math.random()*2.6;
-    bursts.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0,max:60+Math.random()*50,char:pickChar(),color:color});
-  }
-  if(bursts.length>900) bursts.splice(0,bursts.length-900);
-}
-function setupPhase(idx){
-  const phase=PHASES[idx], prev=curPhaseIdx;
-  curPhaseIdx=idx;
-  captionEl.style.opacity="0";
-  setTimeout(()=>{ captionEl.textContent=phase.caption; captionEl.style.opacity=phase.caption?"1":"0"; },120);
-  finaleNamesEl.style.opacity=phase.id==="finale"?"1":"0";
-  chapterEl.textContent=phase.label;
-  document.getElementById("letterboxText").textContent="◆ "+phase.label;
-  const wasTree=prev>=0&&["found","grow","spring","summer","autumn","winter"].includes(PHASES[prev].id);
-
-  if(phase.id==="found"){ heartCenter={x:W/2,y:H*0.46}; assignTargets(eyePoints(W,H),2.2); return; }
-
-  if(["grow","spring","summer","autumn","winter"].includes(phase.id)){
-    if(!treeCache) treeCache=treePointsGen(W,H);
-    const colored=treeCache.map(p=>({...p,color:seasonalColor(phase.season,p.role,p.seed)}));
-    if(phase.id==="summer"){
-      lilyCenter={x:W*0.5,y:H*0.36};
-      const lily=lilyPoints(lilyCenter.x,lilyCenter.y,Math.min(W,H)*0.15);
-      assignTargets(colored.concat(lily,lily,lily),1.8);
-      return;
-    }
-    if(wasTree&&prev>=0&&PHASES[prev].id!=="found"){
-      // same tree, colour morphs in place — seasons change, love doesn't move
-      for(const p of particles){
-        const tp=treeCache[p.pointIdx%treeCache.length];
-        const c=hexRgb(seasonalColor(phase.season,tp.role,tp.seed));
-        p.tr=c[0]; p.tg=c[1]; p.tb=c[2]; p.activeAt=elapsed; p.role=tp.role; p.alphaMul=1; p.glyph=null;
-      }
-      if(phase.id==="spring") for(const p of particles){ if(p.role==="canopy"&&Math.random()<0.3){ p.char="✿"; p.glyph="✿"; } }
-      return;
-    }
-    assignTargets(colored,phase.id==="grow"?6.5:1.6);
-    if(phase.id==="spring") for(const p of particles){ if(p.role==="canopy"&&Math.random()<0.3){ p.char="✿"; p.glyph="✿"; } }
-    return;
-  }
-
-  if(phase.id==="heart"){
-    const scale=Math.min((W*0.66)/32,(H*0.54)/34);
-    heartCenter={x:W/2,y:H*0.45};
-    lilyCenter={x:W/2,y:H*0.45};
-    const lily=lilyPoints(lilyCenter.x,lilyCenter.y,scale*7);
-    assignTargets(heartPoints(heartCenter.x,heartCenter.y,scale,5,170).concat(lily,lily),1.8);
-    for(const p of particles){ if(p.role!=="lily"&&Math.random()<0.15){ p.char=Math.random()<0.5?"✿":"❀"; } }
-    return;
-  }
-  if(phase.id==="paris"){
-    heartCenter={x:W*0.63,y:H*0.5};
-    assignTargets(towerPoints(W*0.63,H*0.82,H*0.14,Math.min(W,H)*0.62),2.0);
-    burstAcc=0;
-    spawnBurst(W*0.22,H*0.2); spawnBurst(W*0.4,H*0.13);
-    return;
-  }
-  // finale: letters assemble into the message, tower keeps watch
-  heartCenter={x:W*0.4,y:H*0.44};
-  const text=textPoints(W,H,{x:W*0.03,y:H*0.16,w:W*0.62,h:H*0.62});
-  const tower=towerPoints(W*0.84,H*0.86,H*0.2,Math.min(W,H)*0.34);
-  assignTargets(text.concat(tower,tower),2.4,true);
-  burstAcc=0;
-  for(let i=0;i<4;i++) spawnBurst(W*(0.1+Math.random()*0.7),H*(0.15+Math.random()*0.3));
-}
-function bgGradient(phaseId){
-  const key=phaseId+"-"+Math.round(W)+"x"+Math.round(H);
+function bgGradient(sceneId){
+  const key=sceneId+"@"+Math.round(L.W)+"x"+Math.round(L.H);
   let g=gradCache.get(key);
   if(!g){
-    g=ctx.createLinearGradient(0,0,0,H);
-    const stops={
-      found:["#070418","#1e1b4b","#500724"], grow:["#070418","#1e1b4b","#500724"],
-      spring:["#1e1b4b","#6d28d9","#be185d"], summer:["#02141d","#064e3b","#14532d"],
-      autumn:["#1c0a00","#7c2d12","#451a03"], winter:["#020617","#1e293b","#334155"],
-      heart:["#160318","#500724","#1e1b4b"], paris:["#020617","#1e1b4b","#7c2d12"], finale:["#020617","#2e1065","#500724"]
-    }[phaseId]||["#070418","#1e1b4b","#500724"];
-    g.addColorStop(0,stops[0]); g.addColorStop(0.62,stops[1]); g.addColorStop(1,stops[2]);
+    g=ctx.createLinearGradient(0,0,0,L.H);
+    const s=BG_STOPS[sceneId]||BG_STOPS.grow;
+    g.addColorStop(0,s[0]); g.addColorStop(0.62,s[1]); g.addColorStop(1,s[2]);
     gradCache.set(key,g);
   }
   return g;
 }
-
-const FALLCFG={
-  spring:{rate:13,chars:["✿","❀","•","."],colors:["#f9a8d4","#f472b6","#fbcfe8"],vy:[22,48]},
-  summer:{rate:6,chars:[],colors:["#4ade80","#a3e635","#86efac"],vy:[14,30]},
-  autumn:{rate:16,chars:["•","."],colors:["#fb923c","#f97316","#ef4444","#facc15"],vy:[30,64]},
-  winter:{rate:24,chars:["*",".","•"],colors:["#ffffff","#e2e8f0","#bae6fd"],vy:[26,58]},
-  night:{rate:0,chars:[],colors:[],vy:[0,0]}
-};
-let lastT=performance.now(), lastUi=0;
 function tick(now){
   requestAnimationFrame(tick);
   if(document.visibilityState!=="visible"){ lastT=now; return; }
-  const dt=clamp((now-lastT)/1000,0,0.05); lastT=now; animT+=dt;
-  if(!started||!W) return;
+  const dt=clamp((now-lastT)/1000,0,0.05); lastT=now;
+  if(!started||!L.W) return;
   ctx.setTransform(DPR,0,0,DPR,0,0);
-
   if(playing&&!ended){
     elapsed+=dt;
     if(elapsed>=TOTAL){ elapsed=TOTAL; ended=true; playing=false; syncPlayBtn(); document.getElementById("endCard").style.display="flex"; }
   }
-  const {phase,index}=phaseAt(elapsed);
-  if(index!==curPhaseIdx) setupPhase(index);
-  if(!particles.length) initParticles();
-
-  // spawn fallers by season
-  const fc=FALLCFG[phase.season];
-  if(fc&&fc.rate>0){
-    spawnAcc+=dt*fc.rate;
-    while(spawnAcc>=1&&fallers.length<230){
-      spawnAcc-=1;
-      fallers.push({x:Math.random()*W,y:-12,vy:fc.vy[0]+Math.random()*(fc.vy[1]-fc.vy[0]),sway:Math.random()*6.28,
-        char:fc.chars.length?fc.chars[Math.floor(Math.random()*fc.chars.length)]:pickChar(),
-        color:fc.colors[Math.floor(Math.random()*fc.colors.length)],size:11+Math.random()*7,alpha:0.55+Math.random()*0.45});
-    }
-  }
-  // words rising (summer, autumn, paris sky)
-  if(["summer","autumn","paris","finale"].includes(phase.id)){
-    wordAcc+=dt;
-    if(wordAcc>(phase.id==="paris"||phase.id==="finale"?1.3:0.85)){
-      wordAcc=0;
-      const src=Math.random()<0.55&&snippetList.length?snippetList:wordList;
-      const word=(src[Math.floor(Math.random()*src.length)]||"love").slice(0,26);
-      floaters.push({word:word,x:W*(0.08+Math.random()*0.84),y:H+14,vy:18+Math.random()*20,
-        color:phase.season==="autumn"?"#fbbf24":(phase.id==="paris"?"#fde68a":"#86efac"),alpha:0,size:12+Math.random()*5,seed:Math.random()*100});
-      if(floaters.length>26) floaters.shift();
-    }
-  }
-  // letter fireworks in paris + finale
-  if(phase.id==="paris"||phase.id==="finale"){
-    burstAcc+=dt;
-    if(burstAcc>(phase.id==="paris"?2.2:2.6)){ burstAcc=0; spawnBurst(W*(0.1+Math.random()*0.8),H*(0.12+Math.random()*0.32)); }
-  }
-
-  /* background */
-  ctx.fillStyle=bgGradient(phase.id); ctx.fillRect(0,0,W,H);
-  ctx.textAlign="center"; ctx.textBaseline="middle";
-  for(const s of stars){
-    ctx.globalAlpha=(0.18+0.62*Math.abs(Math.sin(animT*s.speed+s.phase)))*0.8;
-    ctx.font="12px ui-monospace,monospace"; ctx.fillStyle="#e0e7ff";
-    ctx.fillText(s.char===" "?"·":s.char,s.x,s.y);
-  }
-  // moon (not over Paris — the tower is the light there)
+  const {phase,index,local}=phaseAt(elapsed);
+  // background
+  ctx.fillStyle=bgGradient(phase.id);
+  ctx.fillRect(0,0,L.W,L.H);
+  // moon (skip in paris — the tower is the light)
   if(phase.id!=="paris"){
-    const mx=W*0.87,my=H*0.13,mr=Math.min(W,H)*0.035+8;
-    ctx.globalAlpha=phase.id==="finale"?0.35:0.9;
+    const mx=L.W*0.87,my=L.H*0.14,mr=Math.min(L.W,L.H)*0.035+8;
     const mg=ctx.createRadialGradient(mx,my,mr*0.3,mx,my,mr*2.6);
-    mg.addColorStop(0,"rgba(254,243,199,0.5)"); mg.addColorStop(1,"rgba(254,243,199,0)");
+    mg.addColorStop(0,"rgba(254,243,199,0.45)"); mg.addColorStop(1,"rgba(254,243,199,0)");
     ctx.fillStyle=mg; ctx.beginPath(); ctx.arc(mx,my,mr*2.6,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=phase.id==="finale"?0.35:0.9;
     ctx.fillStyle="#fef3c7"; ctx.beginPath(); ctx.arc(mx,my,mr,0,Math.PI*2); ctx.fill();
     ctx.fillStyle="rgba(214,178,94,0.35)";
     ctx.beginPath(); ctx.arc(mx-mr*0.3,my-mr*0.2,mr*0.22,0,Math.PI*2); ctx.fill();
     ctx.beginPath(); ctx.arc(mx+mr*0.25,my+mr*0.3,mr*0.16,0,Math.PI*2); ctx.fill();
     ctx.globalAlpha=1;
   }
-  if(phase.id==="heart"||phase.id==="finale"){
-    const hg=ctx.createRadialGradient(W/2,H*0.44,10,W/2,H*0.44,Math.min(W,H)*0.55);
-    hg.addColorStop(0,"rgba(244,63,94,0.26)"); hg.addColorStop(1,"rgba(244,63,94,0)");
-    ctx.fillStyle=hg; ctx.fillRect(0,0,W,H);
+  // gentle film dissolves between scenes
+  const TRANS=0.9;
+  if(local<TRANS&&index>0){
+    drawFrame(computeFrame(STARTS[index]-0.001),1-local/TRANS);
+    drawFrame(computeFrame(elapsed),local/TRANS);
+  } else {
+    drawFrame(computeFrame(elapsed),1);
   }
-  if(["found","grow","spring","summer","autumn","winter"].includes(phase.id)){
-    ctx.fillStyle="rgba(2,6,16,0.55)"; ctx.beginPath();
-    ctx.ellipse(W/2,H*0.955,W*0.46,H*0.035,0,0,Math.PI*2); ctx.fill();
-  }
+  // vignette
+  const vg=ctx.createRadialGradient(L.W/2,L.H/2,Math.min(L.W,L.H)*0.42,L.W/2,L.H/2,Math.max(L.W,L.H)*0.72);
+  vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,0.42)");
+  ctx.fillStyle=vg; ctx.fillRect(0,0,L.W,L.H);
 
-  /* particles */
-  const breath=(phase.id==="spring"||phase.id==="summer")?1+0.028*Math.sin(animT*2*Math.PI/4):1;
-  const canopyC={x:W*0.5,y:H*0.38};
-  const heartBeat=phase.id==="heart"?1+0.05*Math.pow(Math.max(0,Math.sin(animT*2*Math.PI*1.0)),3):1; // 60 bpm
-  const lilyPulse=(phase.id==="summer"||phase.id==="heart")?1+0.09*Math.sin(animT*1.5):1;
-  const fontSizes=[Math.max(11,Math.min(W,H)/52),Math.max(12,Math.min(W,H)/44),Math.max(13,Math.min(W,H)/36)];
-  for(const p of particles){
-    let tx=p.tx, ty=p.ty;
-    if(p.role==="canopy") { tx=canopyC.x+(tx-canopyC.x)*breath; ty=canopyC.y+(ty-canopyC.y)*breath; }
-    if(phase.id==="heart"&&p.role!=="lily") { tx=heartCenter.x+(p.bx-heartCenter.x)*heartBeat; ty=heartCenter.y+(p.by-heartCenter.y)*heartBeat; }
-    if(p.role==="lily") { tx=lilyCenter.x+(tx-lilyCenter.x)*lilyPulse; ty=lilyCenter.y+(ty-lilyCenter.y)*lilyPulse; }
-    if(p.role==="reflect") tx+=Math.sin(animT*2+p.seed)*2;
-    if(elapsed<p.activeAt){
-      p.vx+=(p.hx-p.x)*0.006; p.vy+=(p.hy-p.y)*0.006; p.vx*=0.94; p.vy*=0.94;
-      p.alpha+=(0.3-p.alpha)*0.05;
-    } else {
-      p.vx+=(tx-p.x)*p.spring; p.vy+=(ty-p.y)*p.spring; p.vx*=0.865; p.vy*=0.865;
-      p.x+=p.vx+Math.sin(animT*1.7+p.seed)*0.12;
-      p.y+=p.vy+Math.cos(animT*1.4+p.seed*1.3)*0.1;
-      p.alpha+=(1-p.alpha)*0.08;
-      if(!p.glyph&&Math.random()<dt*0.7) p.char=pickChar();
-    }
-    if(elapsed<p.activeAt){ p.x+=p.vx; p.y+=p.vy; }
-    p.r+=(p.tr-p.r)*0.07; p.g+=(p.tg-p.g)*0.07; p.b+=(p.tb-p.b)*0.07;
-    ctx.font=fontSizes[p.sizeCat]+"px ui-monospace,SFMono-Regular,Menlo,monospace";
-    ctx.globalAlpha=clamp(p.alpha*p.alphaMul*(elapsed<p.activeAt?(0.7+0.3*Math.sin(animT*2+p.seed)):1),0,1);
-    ctx.fillStyle="rgb("+Math.round(p.r)+","+Math.round(p.g)+","+Math.round(p.b)+")";
-    ctx.fillText(p.char,p.x,p.y);
+  if(index!==curPhaseIdx){
+    curPhaseIdx=index;
+    captionEl.style.opacity="0";
+    const cap=phase.caption;
+    setTimeout(()=>{ captionEl.textContent=cap; captionEl.style.opacity=cap?"1":"0"; },140);
+    finaleNamesEl.style.opacity=phase.id==="finale"?"1":"0";
+    chapterEl.textContent=phase.label;
+    document.getElementById("letterboxText").textContent="◆ "+phase.label;
   }
-  ctx.globalAlpha=1;
-
-  // fireflies
-  if(phase.season==="night"||phase.season==="spring"||phase.season==="summer"){
-    ctx.font="13px ui-monospace,monospace";
-    particles.slice(0,26).forEach((p,i)=>{
-      const fx=W*0.5+Math.sin(animT*(0.35+(i%5)*0.09)+p.seed)*W*0.3;
-      const fy=H*0.78+Math.cos(animT*(0.5+(i%4)*0.11)+p.seed*2)*H*0.1;
-      ctx.globalAlpha=0.25+0.6*Math.abs(Math.sin(animT*1.8+p.seed*3));
-      ctx.fillStyle="#fde68a"; ctx.fillText("✦",fx,fy);
-    });
-    ctx.globalAlpha=1;
-  }
-  // fallers
-  fallers=fallers.filter(f=>f.y<H+24);
-  for(const f of fallers){
-    f.y+=f.vy*dt; f.x+=Math.sin(animT*1.6+f.sway)*0.7;
-    ctx.globalAlpha=f.alpha; ctx.fillStyle=f.color;
-    ctx.font=f.size+"px ui-monospace,monospace"; ctx.fillText(f.char,f.x,f.y);
-  }
-  ctx.globalAlpha=1;
-  // bursts
-  bursts=bursts.filter(b=>b.life<b.max);
-  for(const b of bursts){
-    b.life+=dt*60; b.x+=b.vx; b.y+=b.vy; b.vy+=0.045; b.vx*=0.985;
-    ctx.globalAlpha=clamp(1-b.life/b.max,0,1); ctx.fillStyle=b.color;
-    ctx.font="13px ui-monospace,monospace"; ctx.fillText(b.char,b.x,b.y);
-  }
-  ctx.globalAlpha=1;
-  // word floaters
-  floaters=floaters.filter(f=>f.y>-30);
-  for(const f of floaters){
-    f.y-=f.vy*dt;
-    const prog=clamp(1-f.y/H,0,1);
-    ctx.globalAlpha=Math.sin(Math.min(1,prog)*Math.PI)*0.85;
-    ctx.fillStyle=f.color; ctx.font="italic 600 "+f.size+"px Georgia,serif";
-    ctx.fillText(f.word,f.x+Math.sin(animT+f.seed)*8,f.y);
-  }
-  ctx.globalAlpha=1;
-
   if(now-lastUi>180){
     lastUi=now;
     timeEl.textContent=fmtS(elapsed)+" / "+fmtS(TOTAL);
     seekFill.style.width=(elapsed/TOTAL*100)+"%";
-    if(!started) chapterEl.textContent="press play ▶";
   }
 }
 requestAnimationFrame(tick);
 
-/* ═══════════════════ controls ═══════════════════ */
+/* ════════════════ controls ════════════════ */
 const playBtn=document.getElementById("playBtn");
 const veil=document.getElementById("pausedVeil");
 function syncPlayBtn(){
   playBtn.textContent=ended?"↺":(playing?"❚❚":"▶");
   veil.style.display=(!playing&&started&&!ended)?"flex":"none";
 }
-function setPlaying(v){
-  playing=v;
-  if(v&&ended){ seekTo(0); }
-  syncPlayBtn();
-}
 function seekTo(sec){
   elapsed=clamp(sec,0,TOTAL);
   curPhaseIdx=-1;
   ended=elapsed>=TOTAL;
   document.getElementById("endCard").style.display=ended&&started?"flex":"none";
-  if(ended){ playing=false; }
+  if(ended) playing=false;
+  syncPlayBtn();
+  timeEl.textContent=fmtS(elapsed)+" / "+fmtS(TOTAL);
+  seekFill.style.width=(elapsed/TOTAL*100)+"%";
+}
+function setPlaying(v){
+  playing=v;
+  if(v&&ended) seekTo(0);
   syncPlayBtn();
 }
 function startFilm(){
-  resize(); initParticles();
+  computeLayout();
   elapsed=0; curPhaseIdx=-1; ended=false; started=true;
   document.getElementById("poster").classList.add("hidden");
   document.getElementById("endCard").style.display="none";
   playing=true; syncPlayBtn();
 }
-playBtn.addEventListener("click",()=>{ if(!started) startFilm(); else if(ended){ startFilm(); } else setPlaying(!playing); });
+playBtn.addEventListener("click",()=>{ if(!started||ended) startFilm(); else setPlaying(!playing); });
 veil.addEventListener("click",()=>setPlaying(true));
 document.getElementById("posterPlay").addEventListener("click",startFilm);
-document.getElementById("prevBtn").addEventListener("click",()=>{ const i=phaseAt(Math.max(0,elapsed-0.01)).index; seekTo(STARTS[Math.max(0,i-1)]); });
-document.getElementById("nextBtn").addEventListener("click",()=>{ const i=phaseAt(elapsed).index; seekTo(STARTS[Math.min(PHASES.length-1,i+1)]); });
+document.getElementById("prevBtn").addEventListener("click",()=>{ const p=phaseAt(Math.max(0,elapsed-0.01)); seekTo(STARTS[Math.max(0,p.index-1)]); });
+document.getElementById("nextBtn").addEventListener("click",()=>{ const p=phaseAt(elapsed); seekTo(STARTS[Math.min(PHASES.length-1,p.index+1)]); });
 document.getElementById("replayBtn").addEventListener("click",startFilm);
 document.getElementById("customBtn").addEventListener("click",()=>{
-  document.getElementById("customize").open=true;
-  document.getElementById("customize").scrollIntoView({behavior:"smooth"});
+  const d=document.getElementById("customize"); d.open=true; d.scrollIntoView({behavior:"smooth"});
 });
 document.getElementById("seek").addEventListener("click",e=>{
   const r=e.currentTarget.getBoundingClientRect();
@@ -809,18 +952,19 @@ document.getElementById("seek").addEventListener("click",e=>{
 });
 document.getElementById("fsBtn").addEventListener("click",()=>{
   if(document.fullscreenElement) document.exitFullscreen();
-  else stageEl.requestFullscreen&&stageEl.requestFullscreen();
+  else if(stageEl.requestFullscreen) stageEl.requestFullscreen();
 });
 document.addEventListener("keydown",e=>{
   const tag=(e.target.tagName||"").toLowerCase();
   if(tag==="textarea"||tag==="input") return;
-  if(e.code==="Space"){ e.preventDefault(); if(!started) startFilm(); else if(ended) startFilm(); else setPlaying(!playing); }
+  if(e.code==="Space"){ e.preventDefault(); if(!started||ended) startFilm(); else setPlaying(!playing); }
   if(e.key==="ArrowRight") document.getElementById("nextBtn").click();
   if(e.key==="ArrowLeft") document.getElementById("prevBtn").click();
   if(e.key==="f"||e.key==="F") document.getElementById("fsBtn").click();
 });
+new ResizeObserver(()=>{ computeLayout(); }).observe(stageEl);
 
-/* ═══════════════════ customization ═══════════════════ */
+/* ════════════════ customization ════════════════ */
 textsEl.value=DEMO_TEXTS.join("\n");
 function refreshFinaleNames(){
   document.getElementById("finaleNameText").textContent=(name1El.value||"You")+" & "+(name2El.value||"Your Love");
@@ -840,7 +984,6 @@ document.getElementById("fileInput").addEventListener("change",e=>{
     textsEl.value=t;
     const lines=t.split("\n").map(s=>s.trim()).filter(Boolean);
     applyTexts(lines,"file · "+f.name);
-    statusEl.textContent+=" — press ▶ to watch your words";
   });
 });
 [name1El,name2El].forEach(el=>el.addEventListener("change",()=>{
@@ -850,7 +993,10 @@ document.getElementById("fileInput").addEventListener("change",e=>{
 }));
 refreshFinaleNames();
 applyTexts(DEMO_TEXTS,"demo");
-resize();
+computeLayout();
+
+/* exposed for automated snapshot testing (optional) */
+if(typeof window!=="undefined"){ window.__film={computeFrame:computeFrame,PHASES:PHASES,TOTAL:TOTAL,layout:()=>L,ramp:()=>ramp,field:(id)=>buildField(id),roles:R}; }
 </script>
 </body>
 </html>
