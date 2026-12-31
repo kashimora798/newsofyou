@@ -5,8 +5,6 @@ interface EmojiPickerProps {
   onSelect: (emoji: string) => void;
 }
 
-/* ───────────────────────── data (lazy, loaded once) ───────────────────────── */
-
 interface RawEmoji {
   id: string;
   name: string;
@@ -21,7 +19,7 @@ interface RawData {
 interface Entry {
   id: string;
   search: string;
-  skins: string[]; // [default, light, medium-light, medium, medium-dark, dark] (or just [default])
+  skins: string[];
 }
 interface Section {
   id: string;
@@ -31,24 +29,23 @@ interface Section {
 }
 
 const CATEGORY_META: Record<string, { label: string; tab: string }> = {
-  people: { label: "Smileys & People", tab: "😀" },
-  nature: { label: "Animals & Nature", tab: "🐻" },
-  foods: { label: "Food & Drink", tab: "🍔" },
+  people: { label: "Smileys", tab: "😀" },
+  nature: { label: "Nature", tab: "🐻" },
+  foods: { label: "Food", tab: "🍔" },
   activity: { label: "Activity", tab: "⚽" },
-  places: { label: "Travel & Places", tab: "🚗" },
+  places: { label: "Places", tab: "🚗" },
   objects: { label: "Objects", tab: "💡" },
   symbols: { label: "Symbols", tab: "❤️" },
   flags: { label: "Flags", tab: "🏁" },
 };
 
-/** Newest Unicode we assume devices can draw — avoids "tofu" boxes on older phones. */
 const MAX_VERSION = 15;
 
 let dataPromise: Promise<Section[]> | null = null;
 function loadSections(): Promise<Section[]> {
   if (!dataPromise) {
     dataPromise = import("@emoji-mart/data").then((mod) => {
-      const data = ((mod as any).default ?? mod) as RawData;
+      const data = ((mod as unknown as { default?: RawData }).default ?? mod) as RawData;
       return data.categories
         .filter((c) => CATEGORY_META[c.id])
         .map((c) => ({
@@ -68,23 +65,28 @@ function loadSections(): Promise<Section[]> {
   return dataPromise;
 }
 
-/** Warm the cache early (e.g. on hover of the 🙂 button) so the first open is instant. */
-export const preloadEmojiData = () => { void loadSections(); };
-
-/* ───────────────────────── recents + skin tone ───────────────────────── */
+export const preloadEmojiData = () => {
+  void loadSections();
+};
 
 const RECENT_KEY = "newsofyou_recent_emoji";
 const TONE_KEY = "newsofyou_emoji_tone";
 const TONES = ["🖐️", "🖐🏻", "🖐🏼", "🖐🏽", "🖐🏾", "🖐🏿"];
 
 const readRecents = (): string[] => {
-  try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); } catch { return []; }
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+  } catch {
+    return [];
+  }
 };
 const readTone = (): number => {
-  try { return Math.min(5, Math.max(0, Number(localStorage.getItem(TONE_KEY) || 0))); } catch { return 0; }
+  try {
+    return Math.min(5, Math.max(0, Number(localStorage.getItem(TONE_KEY) || 0)));
+  } catch {
+    return 0;
+  }
 };
-
-/* ───────────────────────── component ───────────────────────── */
 
 const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelect }) => {
   const [sections, setSections] = useState<Section[] | null>(null);
@@ -98,22 +100,27 @@ const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelect }) => {
   useEffect(() => {
     let alive = true;
     loadSections().then((s) => alive && setSections(s));
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const pick = useCallback(
     (native: string) => {
       onSelect(native);
       setRecents((prev) => {
-        const next = [native, ...prev.filter((e) => e !== native)].slice(0, 32);
-        try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+        const next = [native, ...prev.filter((e) => e !== native)].slice(0, 28);
+        try {
+          localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
         return next;
       });
     },
-    [onSelect]
+    [onSelect],
   );
 
-  // One click handler for the whole grid (instead of ~1800 closures).
   const onGridClick = (e: React.MouseEvent) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-e]");
     if (btn?.dataset.e) pick(btn.dataset.e);
@@ -143,7 +150,6 @@ const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelect }) => {
     });
   };
 
-  // Highlight the tab of the section currently in view.
   const onScroll = () => {
     const root = scrollRef.current;
     if (!root || query) return;
@@ -153,47 +159,63 @@ const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelect }) => {
     if (cur !== active) setActive(cur);
   };
 
-  const grid = "grid grid-cols-8 gap-0.5 px-2";
+  const grid = "grid grid-cols-7 sm:grid-cols-8 gap-0.5 px-1";
   const cell =
-    "h-10 w-full flex items-center justify-center rounded-lg text-[26px] leading-none hover:bg-muted active:scale-90 active:bg-muted/80 transition-transform select-none";
+    "chat-btn chat-btn-hover flex h-10 w-full items-center justify-center rounded-xl text-[25px] leading-none";
 
   return (
-    <div className="w-full rounded-2xl bg-card border border-border/60 shadow-lg overflow-hidden flex flex-col" style={{ height: 320 }}>
+    <div
+      className="flex w-full flex-col overflow-hidden rounded-xl bg-background/50"
+      style={{ height: "clamp(210px, 36dvh, 290px)" }}
+    >
       {/* Search + skin tone */}
-      <div className="flex items-center gap-2 px-2.5 pt-2.5 pb-1.5">
+      <div className="flex items-center gap-1.5 px-1 pb-2 pt-0.5">
         <div className="relative flex-1">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search emoji"
-            className="h-8 w-full rounded-full bg-muted/60 pl-8 pr-8 text-[13px] outline-none placeholder:text-muted-foreground/70 focus:ring-2 focus:ring-primary/20"
+            className="h-9 w-full rounded-full bg-secondary/75 pl-8 pr-8 text-[16px] sm:text-[13px] outline-none placeholder:text-muted-foreground/75 focus:ring-2 focus:ring-ring/40"
           />
           {query && (
-            <button onClick={() => setQuery("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" aria-label="Clear">
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className="chat-btn absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground"
+              aria-label="Clear search"
+            >
               <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
-        <div className="relative">
+        <div className="relative shrink-0">
           <button
+            type="button"
             onClick={() => setShowTones((v) => !v)}
-            className="h-8 w-8 rounded-full bg-muted/60 hover:bg-muted flex items-center justify-center text-base"
-            title="Skin tone"
+            className="chat-btn chat-btn-hover flex h-9 w-9 items-center justify-center rounded-full bg-secondary/75 text-base"
+            aria-label="Skin tone"
           >
             {TONES[tone]}
           </button>
           {showTones && (
-            <div className="absolute right-0 top-9 z-10 flex gap-0.5 rounded-full bg-popover border border-border shadow-xl p-1">
+            <div className="chat-pop-in absolute right-0 top-10 z-20 flex gap-0.5 rounded-full border border-border bg-popover p-1 shadow-xl">
               {TONES.map((t, i) => (
                 <button
                   key={t}
+                  type="button"
                   onClick={() => {
                     setTone(i);
                     setShowTones(false);
-                    try { localStorage.setItem(TONE_KEY, String(i)); } catch { /* ignore */ }
+                    try {
+                      localStorage.setItem(TONE_KEY, String(i));
+                    } catch {
+                      // ignore
+                    }
                   }}
-                  className={`h-8 w-8 rounded-full flex items-center justify-center text-base hover:bg-muted ${i === tone ? "bg-muted" : ""}`}
+                  className={`chat-btn flex h-8 w-8 items-center justify-center rounded-full text-base ${
+                    i === tone ? "bg-secondary" : ""
+                  }`}
                 >
                   {t}
                 </button>
@@ -204,21 +226,30 @@ const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelect }) => {
       </div>
 
       {/* Grid */}
-      <div ref={scrollRef} onScroll={onScroll} onClick={onGridClick} className="flex-1 overflow-y-auto scrollbar-thin overscroll-contain pb-1">
+      <div
+        ref={scrollRef}
+        onScroll={onScroll}
+        onClick={onGridClick}
+        className="flex-1 overflow-y-auto overscroll-contain pb-1 scrollbar-thin"
+      >
         {!sections ? (
-          <div className="grid grid-cols-8 gap-1 p-3">
-            {Array.from({ length: 48 }).map((_, i) => (
-              <div key={i} className="h-9 rounded-lg bg-muted/50 animate-pulse" />
+          <div className="grid grid-cols-7 gap-1.5 p-2 sm:grid-cols-8">
+            {Array.from({ length: 32 }).map((_, i) => (
+              <div key={i} className="h-9 rounded-lg bg-secondary/70 animate-pulse" />
             ))}
           </div>
         ) : results ? (
           results.length === 0 ? (
-            <p className="text-center text-xs text-muted-foreground py-12">No emoji found</p>
+            <p className="py-10 text-center text-[13px] text-muted-foreground">No emoji found</p>
           ) : (
-            <div className={grid + " pt-1"}>
+            <div className={`${grid} pt-1`}>
               {results.map((en) => {
                 const n = skinOf(en);
-                return <button key={en.id} data-e={n} className={cell} type="button">{n}</button>;
+                return (
+                  <button key={en.id} data-e={n} className={cell} type="button">
+                    {n}
+                  </button>
+                );
               })}
             </div>
           )
@@ -226,21 +257,38 @@ const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelect }) => {
           <>
             {recents.length > 0 && (
               <section data-sec="recent">
-                <h4 className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Recent</h4>
+                <h4 className="px-2 pb-1 pt-1.5 text-[11.5px] font-semibold text-muted-foreground">
+                  Recent
+                </h4>
                 <div className={grid}>
                   {recents.map((e) => (
-                    <button key={e} data-e={e} className={cell} type="button">{e}</button>
+                    <button key={e} data-e={e} className={cell} type="button">
+                      {e}
+                    </button>
                   ))}
                 </div>
               </section>
             )}
             {sections.map((s) => (
-              <section key={s.id} data-sec={s.id} style={{ contentVisibility: "auto", containIntrinsicSize: `auto ${Math.ceil(s.entries.length / 8) * 42 + 28}px` }}>
-                <h4 className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{s.label}</h4>
+              <section
+                key={s.id}
+                data-sec={s.id}
+                style={{
+                  contentVisibility: "auto",
+                  containIntrinsicSize: `auto ${Math.ceil(s.entries.length / 7) * 42 + 28}px`,
+                }}
+              >
+                <h4 className="px-2 pb-1 pt-2 text-[11.5px] font-semibold text-muted-foreground">
+                  {s.label}
+                </h4>
                 <div className={grid}>
                   {s.entries.map((en) => {
                     const n = skinOf(en);
-                    return <button key={en.id} data-e={n} className={cell} type="button">{n}</button>;
+                    return (
+                      <button key={en.id} data-e={n} className={cell} type="button">
+                        {n}
+                      </button>
+                    );
                   })}
                 </div>
               </section>
@@ -249,16 +297,16 @@ const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelect }) => {
         )}
       </div>
 
-      {/* Category bar — bottom, like WhatsApp */}
-      <div className="flex items-center justify-between border-t border-border/50 px-1.5 py-1 bg-card/80">
+      {/* Category strip — horizontally scrollable on narrow phones */}
+      <div className="chat-no-scrollbar flex items-center justify-between gap-0.5 overflow-x-auto border-t border-border/60 px-1 pt-1.5">
         {recents.length > 0 && (
           <TabBtn on={active === "recent" && !query} onClick={() => jumpTo("recent")} label="Recent">
-            <Clock className="h-[18px] w-[18px]" />
+            <Clock className="h-[17px] w-[17px]" strokeWidth={1.85} />
           </TabBtn>
         )}
         {(sections ?? []).map((s) => (
           <TabBtn key={s.id} on={active === s.id && !query} onClick={() => jumpTo(s.id)} label={s.label}>
-            <span className="text-[18px] leading-none grayscale-[0.2]">{s.tab}</span>
+            <span className="text-[17px] leading-none">{s.tab}</span>
           </TabBtn>
         ))}
       </div>
@@ -266,16 +314,22 @@ const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelect }) => {
   );
 };
 
-const TabBtn: React.FC<{ on: boolean; onClick: () => void; label: string; children: React.ReactNode }> = ({ on, onClick, label, children }) => (
+const TabBtn: React.FC<{
+  on: boolean;
+  onClick: () => void;
+  label: string;
+  children: React.ReactNode;
+}> = ({ on, onClick, label, children }) => (
   <button
     type="button"
     title={label}
     aria-label={label}
     onClick={onClick}
-    className={`relative h-8 w-8 rounded-lg flex items-center justify-center transition-colors ${on ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted/60"}`}
+    className={`chat-btn relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+      on ? "bg-primary/12 text-primary" : "text-muted-foreground chat-btn-hover"
+    }`}
   >
     {children}
-    {on && <span className="absolute -bottom-1 h-0.5 w-4 rounded-full bg-primary" />}
   </button>
 );
 

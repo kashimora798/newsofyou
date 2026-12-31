@@ -16,7 +16,7 @@ const BottomNav: React.FC = () => {
   return (
     <nav
       aria-label="Primary navigation"
-      className="shrink-0 border-t border-border/80 bg-card/95 backdrop-blur-md safe-area-bottom"
+      className="shrink-0 border-t border-border bg-card safe-area-bottom"
     >
       <div className="mx-auto flex w-full max-w-md items-center justify-around px-2 py-1.5">
         {tabs.map((tab) => {

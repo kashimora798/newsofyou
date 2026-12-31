@@ -24,6 +24,7 @@ import PinnedMessagesBar from "@/components/chat/PinnedMessagesBar";
 import MessageInput from "@/components/chat/MessageInput";
 import SearchBar from "@/components/chat/SearchBar";
 import SearchResultModal from "@/components/chat/SearchResultModal";
+import BookmarkDialog from "@/components/chat/BookmarkDialog";
 import ConnectionBanner from "@/components/chat/ConnectionBanner";
 import ProfilePanel from "@/components/chat/ProfilePanel";
 import ImageLightbox from "@/components/chat/ImageLightbox";
@@ -50,6 +51,7 @@ import { toast } from "@/hooks/use-toast";
 import { getThemeById } from "@/lib/chatThemes";
 import { getSavedCustomFontSize } from "@/lib/fontSettings";
 import type { Tables } from "@/integrations/supabase/types";
+import "@/components/chat/chat.css";
 
 const DYNAMIC_WALLPAPERS: Record<string, string> = {
   morning: "linear-gradient(135deg, #FFE4B5, #FFD4A0, #FFDAB9)",
@@ -73,7 +75,7 @@ const Chat: React.FC = () => {
   if (authLoading || roleLoading) {
     return (
       <div className="flex h-dvh items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -96,8 +98,20 @@ const ChatView: React.FC<{ userId: string; role: "partner" | "demo" | "admin"; c
   const [showSearch, setShowSearch] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [searchResultMsg, setSearchResultMsg] = useState<Tables<"messages"> | null>(null);
+  const [searchBookmarkMsg, setSearchBookmarkMsg] = useState<Tables<"messages"> | null>(null);
   const [searchLightbox, setSearchLightbox] = useState<{ src: string; type: "image" | "video" } | null>(null);
-  const { results, searching, query, search, clear } = useSearch();
+  const {
+    results,
+    totalCount,
+    hasMore: hasMoreSearch,
+    searching,
+    loadingMore: loadingMoreSearch,
+    query,
+    search,
+    loadMore: loadMoreSearch,
+    loadAll: loadAllSearch,
+    clear,
+  } = useSearch();
   const [wallpaper, setWallpaper] = useState<string | null>(null);
   const [dynamicWallpaper, setDynamicWallpaper] = useState(false);
   const [messageEffects, setMessageEffects] = useState(true);
@@ -111,6 +125,22 @@ const ChatView: React.FC<{ userId: string; role: "partner" | "demo" | "admin"; c
   const [immersiveMode, setImmersiveMode] = useState(false);
   const [chatTheme, setChatTheme] = useState("default");
   const lastTouchReactionId = useRef<string | null>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
+
+  // Mobile keyboard resize support: keeps header pinned and composer hugging the keyboard on iOS & Android
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const sync = () => {
+      if (!shellRef.current) return;
+      shellRef.current.style.setProperty("--chat-vh", `${Math.round(vv.height)}px`);
+    };
+    sync();
+    vv.addEventListener("resize", sync);
+    return () => {
+      vv.removeEventListener("resize", sync);
+    };
+  }, []);
 
   useMarkSeen(userId, messages);
   const { current: pendingAnim, dismiss: dismissPendingAnim } = useAnimationQueue(userId);
@@ -623,7 +653,7 @@ const ChatView: React.FC<{ userId: string; role: "partner" | "demo" | "admin"; c
   }
 
   return (
-    <div className={`flex h-dvh ${themeConfig.cssClass}`} style={{ background: themeConfig.cssClass ? 'hsl(var(--chat-bg))' : undefined }}>
+    <div ref={shellRef} className={`chat-shell flex ${themeConfig.cssClass}`} style={{ background: themeConfig.cssClass ? 'hsl(var(--chat-bg))' : undefined }}>
       {/* Theme ambient effects */}
       {animationsEnabled && (
         <>
@@ -632,7 +662,7 @@ const ChatView: React.FC<{ userId: string; role: "partner" | "demo" | "admin"; c
         </>
       )}
 
-      <div className="flex flex-col flex-1 min-w-0 relative">
+      <div className="flex flex-col flex-1 min-w-0 overflow-hidden relative">
         {immersiveMode && wallpaper === "sky" && (
           <div className="absolute inset-0 z-0">
             <SkyBackground
@@ -683,8 +713,8 @@ const ChatView: React.FC<{ userId: string; role: "partner" | "demo" | "admin"; c
                 const el = document.getElementById(`msg-${id}`);
                 if (el) {
                   el.scrollIntoView({ behavior: "smooth", block: "center" });
-                  el.classList.add("ring-2", "ring-primary/50");
-                  setTimeout(() => el.classList.remove("ring-2", "ring-primary/50"), 2000);
+                  el.classList.add("chat-msg-highlight");
+                  setTimeout(() => el.classList.remove("chat-msg-highlight"), 2000);
                 }
               }}
               onUnpin={(messageId) => unpinMessage(messageId, userId)}
@@ -709,7 +739,12 @@ const ChatView: React.FC<{ userId: string; role: "partner" | "demo" | "admin"; c
                   clear();
                 }}
                 results={results}
+                totalCount={totalCount}
+                hasMore={hasMoreSearch}
                 searching={searching}
+                loadingMore={loadingMoreSearch}
+                onLoadMore={loadMoreSearch}
+                onLoadAll={loadAllSearch}
                 onResultClick={(msg) => setSearchResultMsg(msg)}
               />
             )}
@@ -781,6 +816,14 @@ const ChatView: React.FC<{ userId: string; role: "partner" | "demo" | "admin"; c
             scrollToMessage(id);
           }}
           onOpenMedia={(src, type) => setSearchLightbox({ src, type })}
+          onBookmark={(msg) => setSearchBookmarkMsg(msg)}
+        />
+      )}
+
+      {searchBookmarkMsg && (
+        <BookmarkDialog
+          message={searchBookmarkMsg}
+          onClose={() => setSearchBookmarkMsg(null)}
         />
       )}
 

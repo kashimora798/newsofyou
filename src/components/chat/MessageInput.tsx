@@ -1,9 +1,23 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
-import { Send, Paperclip, Smile, Clock, Heart, Plus, X, Lock, Mail, Flame, Handshake, Sparkles, Loader2, Image as ImageIcon } from "lucide-react";
+import {
+  Send,
+  Paperclip,
+  Smile,
+  Clock,
+  Heart,
+  Plus,
+  X,
+  Lock,
+  Mail,
+  Flame,
+  Handshake,
+  Image as ImageIcon,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadMedia } from "@/lib/mediaStorage";
 import { IMAGE_PRESETS } from "@/lib/mediaCompression";
 import { motion, AnimatePresence } from "framer-motion";
+import { haptic } from "@/lib/haptics";
 import MediaPanel from "./MediaPanel";
 import { preloadEmojiData } from "./EmojiPicker";
 import ReplyPreview from "./ReplyPreview";
@@ -35,56 +49,83 @@ interface MessageInputProps {
   customFontSize?: string;
 }
 
-const MessageInput: React.FC<MessageInputProps> = ({ onSend, onSendImages, onTyping, onRecording, userId, replyTo, onCancelReply, onOpenLetter, onOpenProposal, onComposeHelp, placeholder = "Type a message...", secretPlaceholder = "Write a secret message...", sendLabel, useHandwritingFont = false, customFontSize }) => {
-  const DRAFT_KEY = "newsofyou_chat_draft";
+const DRAFT_KEY = "newsofyou_chat_draft";
+const MAX_TRAY = 30;
+
+const MessageInput: React.FC<MessageInputProps> = ({
+  onSend,
+  onSendImages,
+  onTyping,
+  onRecording,
+  userId,
+  replyTo,
+  onCancelReply,
+  onOpenLetter,
+  onOpenProposal,
+  placeholder = "Message",
+  secretPlaceholder = "Write a secret message…",
+  useHandwritingFont = false,
+  customFontSize,
+}) => {
   const [text, setText] = useState(() => {
-    try { return sessionStorage.getItem(DRAFT_KEY) ?? ""; } catch { return ""; }
+    try {
+      return sessionStorage.getItem(DRAFT_KEY) ?? "";
+    } catch {
+      return "";
+    }
   });
   const [tray, setTray] = useState<{ id: string; file: File; url: string }[]>([]);
   const [dragging, setDragging] = useState(false);
-  const imageInputRef = useRef<HTMLInputElement>(null);
-  const [sending, setSending] = useState(false);
-  const [composing, setComposing] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [showMedia, setShowMedia] = useState(false);
-  const [showSchedule, setShowSchedule] = useState(false);
-  const [showTouchReactions, setShowTouchReactions] = useState(false);
-  const [showMore, setShowMore] = useState(false);
+  const [activePanel, setActivePanel] = useState<null | "more" | "media" | "schedule" | "touch">(null);
   const [secretMode, setSecretMode] = useState(false);
   const [showVoiceRecorder, setShowVoiceRecorder] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Keep an unsent draft across tab switches / reloads.
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const trayRef = useRef(tray);
+  trayRef.current = tray;
+
+  const adjustHeight = useCallback(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+  }, []);
+
   useEffect(() => {
     try {
       if (text) sessionStorage.setItem(DRAFT_KEY, text);
       else sessionStorage.removeItem(DRAFT_KEY);
-    } catch { /* ignore */ }
+    } catch {
+      // ignore storage failure
+    }
   }, [text]);
 
-  // Size the box for a restored draft.
-  useEffect(() => { if (text) setTimeout(adjustHeight, 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (text) requestAnimationFrame(adjustHeight);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // Free blob URLs when the component goes away.
-  const trayRef = useRef(tray);
-  trayRef.current = tray;
   useEffect(() => () => trayRef.current.forEach((t) => URL.revokeObjectURL(t.url)), []);
 
-  const MAX_TRAY = 30;
+  const closePanels = useCallback(() => setActivePanel(null), []);
+
   const addToTray = useCallback((files: File[]) => {
     setTray((prev) => {
       const room = MAX_TRAY - prev.length;
-      const add = files.slice(0, Math.max(0, room)).map((file) => ({
+      const added = files.slice(0, Math.max(0, room)).map((file) => ({
         id: Math.random().toString(36).slice(2),
         file,
         url: URL.createObjectURL(file),
       }));
-      if (files.length > room) toast({ title: `Up to ${MAX_TRAY} photos at a time` });
-      return [...prev, ...add];
+      if (files.length > room) {
+        toast({ title: `Up to ${MAX_TRAY} photos at a time` });
+      }
+      return [...prev, ...added];
     });
-    setShowMore(false);
-    setShowMedia(false);
+    setActivePanel(null);
   }, []);
 
   const removeFromTray = (id: string) =>
@@ -94,80 +135,158 @@ const MessageInput: React.FC<MessageInputProps> = ({ onSend, onSendImages, onTyp
       return prev.filter((t) => t.id !== id);
     });
 
-  /** Photos (not GIFs) → preview tray. Everything else → sent one by one. */
-  const routeFiles = useCallback(async (files: File[]) => {
-    const photos = files.filter((f) => f.type.startsWith("image/") && f.type !== "image/gif");
-    const others = files.filter((f) => !photos.includes(f));
-    if (photos.length) {
-      if (onSendImages) addToTray(photos);
-      else others.push(...photos);
-    }
-    for (const f of others) await uploadAndSendFile(f);
-  }, [onSendImages, addToTray]); // eslint-disable-line react-hooks/exhaustive-deps
+  const uploadAndSendFile = useCallback(
+    async (file: File) => {
+      setUploading(true);
+      let fileExt = file.name ? file.name.split(".").pop() : "";
+      if (!fileExt || fileExt === file.name) {
+        if (file.type === "image/gif") fileExt = "gif";
+        else if (file.type === "image/png") fileExt = "png";
+        else if (file.type === "image/jpeg") fileExt = "jpg";
+        else if (file.type.startsWith("image/")) fileExt = "png";
+        else fileExt = "bin";
+      }
+      const filePath = `${Date.now()}_${Math.random().toString(36).slice(2)}.${fileExt}`;
+      const isVideo = file.type.startsWith("video/");
+      const isImage = file.type.startsWith("image/");
+      const isAudio = file.type.startsWith("audio/");
+      const bucket = isImage || isVideo || isAudio ? "chat-images" : "documents";
 
-  const handleSchedule = useCallback(async (date: Date) => {
-    const trimmed = text.trim();
-    if (!trimmed) return;
-    const { data: userStatus } = await supabase
-      .from("user_status")
-      .select("name")
-      .eq("user_id", userId)
-      .maybeSingle();
-    const extras: any = {};
-    if (replyTo) extras.reply_to_id = replyTo.id;
-    await supabase.from("scheduled_messages").insert({
-      user_id: userId,
-      username: userStatus?.name ?? "User",
-      content: trimmed,
-      send_at: date.toISOString(),
-      extras,
-    } as any);
-    setText("");
-    onCancelReply();
-    setShowSchedule(false);
-    if (textareaRef.current) textareaRef.current.style.height = "auto";
-    toast({ title: "Message scheduled! â°" });
-  }, [text, userId, replyTo, onCancelReply]);
+      const { publicUrl, error: uploadError } = await uploadMedia(bucket, filePath, file, {
+        image: isImage ? IMAGE_PRESETS.chat : undefined,
+      });
 
-  const adjustHeight = () => {
-    const el = textareaRef.current;
-    if (el) {
-      el.style.height = "auto";
-      el.style.height = Math.min(el.scrollHeight, 120) + "px";
-    }
-  };
+      if (!uploadError && publicUrl) {
+        const extras: Record<string, unknown> = {};
+        if (replyTo) extras.reply_to_id = replyTo.id;
+        const isGif = file.type === "image/gif" || fileExt === "gif";
+
+        if (isAudio) {
+          await onSend(text.trim() || "", {
+            ...extras,
+            file_url: publicUrl,
+            file_name: file.name || `audio.${fileExt}`,
+            file_type: file.type,
+            file_size: file.size,
+            message_type: "audio",
+          });
+        } else if (isVideo) {
+          await onSend(text.trim() || "", {
+            ...extras,
+            video: true,
+            vidUrl: publicUrl,
+            message_type: "video",
+          });
+        } else if (isGif) {
+          await onSend(text.trim() || "", { ...extras, gif_url: publicUrl, message_type: "gif" });
+        } else if (isImage) {
+          await onSend(text.trim() || "", { ...extras, image_url: publicUrl, message_type: "image" });
+        } else {
+          await onSend(text.trim() || "", {
+            ...extras,
+            file_url: publicUrl,
+            file_name: file.name || `file.${fileExt}`,
+            file_type: file.type,
+            file_size: file.size,
+            message_type: "file",
+          });
+        }
+        setText("");
+        onCancelReply();
+      } else {
+        toast({
+          title: "Upload failed",
+          description: uploadError?.message ?? "Please try again.",
+          variant: "destructive",
+        });
+      }
+
+      setUploading(false);
+    },
+    [onCancelReply, onSend, replyTo, text],
+  );
+
+  const routeFiles = useCallback(
+    async (files: File[]) => {
+      const photos = files.filter((f) => f.type.startsWith("image/") && f.type !== "image/gif");
+      const others = files.filter((f) => !photos.includes(f));
+      if (photos.length) {
+        if (onSendImages) addToTray(photos);
+        else others.push(...photos);
+      }
+      for (const f of others) await uploadAndSendFile(f);
+    },
+    [addToTray, onSendImages, uploadAndSendFile],
+  );
+
+  const handleSchedule = useCallback(
+    async (date: Date) => {
+      const trimmed = text.trim();
+      if (!trimmed) {
+        toast({ title: "Type a message first to schedule it" });
+        return;
+      }
+      const { data: userStatus } = await supabase
+        .from("user_status")
+        .select("name")
+        .eq("user_id", userId)
+        .maybeSingle();
+      const extras: Record<string, unknown> = {};
+      if (replyTo) extras.reply_to_id = replyTo.id;
+      await supabase.from("scheduled_messages").insert({
+        user_id: userId,
+        username: userStatus?.name ?? "User",
+        content: trimmed,
+        send_at: date.toISOString(),
+        extras,
+      } as any);
+      setText("");
+      onCancelReply();
+      closePanels();
+      if (textareaRef.current) textareaRef.current.style.height = "auto";
+      toast({ title: "Message scheduled" });
+    },
+    [closePanels, onCancelReply, replyTo, text, userId],
+  );
 
   const handleSend = useCallback(async () => {
     const trimmed = text.trim();
     const photos = tray;
     if (!trimmed && photos.length === 0) return;
-    const extras: any = {};
+    const extras: Record<string, unknown> = {};
     if (replyTo) extras.reply_to_id = replyTo.id;
     if (secretMode && photos.length === 0) extras.message_type = "secret";
 
-    // ⚡ Clear the box instantly — the message is already on screen (optimistic).
-    // If the send fails, the draft is put back.
     const savedText = text;
     setText("");
     setTray([]);
     setSecretMode(false);
     onCancelReply();
-    setShowMedia(false);
+    closePanels();
     if (textareaRef.current) textareaRef.current.style.height = "auto";
     textareaRef.current?.focus();
 
-    let error: any = null;
+    let error: unknown = null;
     if (photos.length > 0 && onSendImages) {
-      error = await onSendImages(photos.map((t) => t.file), trimmed, extras);
+      error = await onSendImages(
+        photos.map((t) => t.file),
+        trimmed,
+        extras,
+      );
       photos.forEach((t) => URL.revokeObjectURL(t.url));
     } else {
       error = await onSend(trimmed, extras);
     }
+
     if (error && photos.length === 0) {
       setText((cur) => cur || savedText);
-      toast({ title: "Message not sent", description: "Check your connection and try again.", variant: "destructive" });
+      toast({
+        title: "Message not sent",
+        description: "Check your connection and try again.",
+        variant: "destructive",
+      });
     }
-  }, [text, tray, onSend, onSendImages, replyTo, onCancelReply, secretMode]);
+  }, [closePanels, onCancelReply, onSend, onSendImages, replyTo, secretMode, text, tray]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -176,79 +295,21 @@ const MessageInput: React.FC<MessageInputProps> = ({ onSend, onSendImages, onTyp
     }
   };
 
-  // Slash-command suggestions (/flip, /dice, â€¦)
+  // Slash-command suggestions (/flip, /dice, …)
   const commandQuery = text.startsWith("/") ? text.slice(1).toLowerCase() : null;
   const matchedCommands =
     commandQuery !== null
       ? SECRET_COMMANDS.filter((c) => c.cmd.slice(1).startsWith(commandQuery))
       : [];
 
-  const runCommand = useCallback(async (cmd: string) => {
-    setText("");
-    if (textareaRef.current) textareaRef.current.style.height = "auto";
-    await onSend(cmd, {});
-  }, [onSend]);
-
-  const handleComposeHelp = useCallback(async () => {
-    if (!onComposeHelp || composing) return;
-    setComposing(true);
-    const suggestion = await onComposeHelp(text.trim());
-    if (suggestion) {
-      setText(suggestion);
-      setTimeout(adjustHeight, 0);
-    }
-    setComposing(false);
-    textareaRef.current?.focus();
-  }, [onComposeHelp, composing, text]);
-
-  const uploadAndSendFile = async (file: File) => {
-    setUploading(true);
-    let fileExt = file.name ? file.name.split(".").pop() : "";
-    if (!fileExt || fileExt === file.name) {
-      if (file.type === "image/gif") fileExt = "gif";
-      else if (file.type === "image/png") fileExt = "png";
-      else if (file.type === "image/jpeg") fileExt = "jpg";
-      else if (file.type.startsWith("image/")) fileExt = "png";
-      else fileExt = "bin";
-    }
-    const filePath = `${Date.now()}_${Math.random().toString(36).slice(2)}.${fileExt}`;
-    const isVideo = file.type.startsWith("video/");
-    const isImage = file.type.startsWith("image/");
-    const isAudio = file.type.startsWith("audio/");
-
-    const bucket = isImage || isVideo || isAudio ? "chat-images" : "documents";
-
-    // Everything goes to the dedicated storage project. Photos are compressed first
-    // (GIFs are skipped automatically so animations survive).
-    const { publicUrl, error: uploadError } = await uploadMedia(bucket, filePath, file, {
-      image: isImage ? IMAGE_PRESETS.chat : undefined,
-    });
-
-    if (!uploadError && publicUrl) {
-      const extras: any = {};
-      if (replyTo) extras.reply_to_id = replyTo.id;
-
-      const isGif = file.type === "image/gif" || fileExt === "gif";
-
-      if (isAudio) {
-        await onSend(text.trim() || "", { ...extras, file_url: publicUrl, file_name: file.name || `audio.${fileExt}`, file_type: file.type, file_size: file.size, message_type: "audio" });
-      } else if (isVideo) {
-        await onSend(text.trim() || "", { ...extras, video: true, vidUrl: publicUrl, message_type: "video" });
-      } else if (isGif) {
-        await onSend(text.trim() || "", { ...extras, gif_url: publicUrl, message_type: "gif" });
-      } else if (isImage) {
-        await onSend(text.trim() || "", { ...extras, image_url: publicUrl, message_type: "image" });
-      } else {
-        await onSend(text.trim() || "", { ...extras, file_url: publicUrl, file_name: file.name || `file.${fileExt}`, file_type: file.type, file_size: file.size, message_type: "file" });
-      }
+  const runCommand = useCallback(
+    async (cmd: string) => {
       setText("");
-      onCancelReply();
-    } else {
-      toast({ title: "Failed to upload file ðŸ˜¢", description: uploadError?.message ?? "Upload failed", variant: "destructive" });
-    }
-
-    setUploading(false);
-  };
+      if (textareaRef.current) textareaRef.current.style.height = "auto";
+      await onSend(cmd, {});
+    },
+    [onSend],
+  );
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -282,7 +343,6 @@ const MessageInput: React.FC<MessageInputProps> = ({ onSend, onSendImages, onTyp
     const start = el?.selectionStart ?? text.length;
     const end = el?.selectionEnd ?? text.length;
     setText((prev) => prev.slice(0, start) + emoji + prev.slice(end));
-    // restore the caret right after the inserted emoji (don't steal focus on touch → keeps the panel open)
     requestAnimationFrame(() => {
       if (el && document.activeElement === el) {
         const pos = start + emoji.length;
@@ -292,219 +352,470 @@ const MessageInput: React.FC<MessageInputProps> = ({ onSend, onSendImages, onTyp
   };
 
   const handleGifSelect = async (gifUrl: string) => {
-    const extras: any = { gif_url: gifUrl, message_type: "gif" };
+    const extras: Record<string, unknown> = { gif_url: gifUrl, message_type: "gif" };
     if (replyTo) extras.reply_to_id = replyTo.id;
     await onSend("", extras);
-    setShowMedia(false);
+    closePanels();
     onCancelReply();
   };
 
   const handleStickerSelect = async (stickerUrl: string) => {
-    const extras: any = { sticker_url: stickerUrl, message_type: "sticker" };
+    const extras: Record<string, unknown> = { sticker_url: stickerUrl, message_type: "sticker" };
     if (replyTo) extras.reply_to_id = replyTo.id;
     await onSend("", extras);
-    setShowMedia(false);
+    closePanels();
     onCancelReply();
   };
 
   const handleVideoSelect = async (videoUrl: string) => {
-    const extras: any = { video: true, vidUrl: videoUrl, message_type: "video" };
+    const extras: Record<string, unknown> = { video: true, vidUrl: videoUrl, message_type: "video" };
     if (replyTo) extras.reply_to_id = replyTo.id;
     await onSend("", extras);
-    setShowMedia(false);
+    closePanels();
     onCancelReply();
   };
 
-  const handleTouchReaction = useCallback(async (emotion: TouchEmotion) => {
-    await onSend(emotion, { message_type: "touch_reaction" });
-    setShowTouchReactions(false);
-    toast({ title: `${TOUCH_EMOTIONS[emotion].emoji} Sent a ${TOUCH_EMOTIONS[emotion].label}!` });
-  }, [onSend]);
+  const handleTouchReaction = useCallback(
+    async (emotion: TouchEmotion) => {
+      await onSend(emotion, { message_type: "touch_reaction" });
+      closePanels();
+      toast({ title: `Sent a ${TOUCH_EMOTIONS[emotion].label}` });
+    },
+    [closePanels, onSend],
+  );
 
-  const handleCustomTouchReaction = useCallback(async (reaction: CustomReaction) => {
-    await onSend(`custom:${reaction.id}`, { message_type: "touch_reaction" });
-    setShowTouchReactions(false);
-    toast({ title: `${reaction.emoji?.startsWith("http") ? "âœ¨" : reaction.emoji} Sent a ${reaction.label}!` });
-  }, [onSend]);
+  const handleCustomTouchReaction = useCallback(
+    async (reaction: CustomReaction) => {
+      await onSend(`custom:${reaction.id}`, { message_type: "touch_reaction" });
+      closePanels();
+      toast({ title: `Sent ${reaction.label}` });
+    },
+    [closePanels, onSend],
+  );
 
-  const closeAll = () => { setShowMore(false); setShowTouchReactions(false); setShowSchedule(false); setShowMedia(false); };
+  const canSend = Boolean(text.trim() || uploading || tray.length > 0);
+  const moreOpen = activePanel === "more";
+  const mediaOpen = activePanel === "media";
 
   return (
     <div className="shrink-0">
       {replyTo && <ReplyPreview message={replyTo} onCancel={onCancelReply} />}
 
-      {/* Voice recorder overlay — replaces the entire input bar while active */}
-      <AnimatePresence mode="wait">
-        {showVoiceRecorder ? (
-          <VoiceNoteRecorder
-            key="voice-recorder"
-            onSend={onSend}
-            replyToId={replyTo?.id}
-            onRecordingChange={onRecording}
-            onDone={() => { setShowVoiceRecorder(false); onCancelReply(); }}
-          />
-        ) : (
-          <div key="normal-input">
-            {/* Slide-up panels */}
-            <AnimatePresence>
-              {showMedia && (
-                <motion.div key="media" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="px-3 pb-1 relative overflow-hidden">
-                  <button onClick={() => setShowMedia(false)} className="absolute top-1 right-4 z-10 h-6 w-6 flex items-center justify-center rounded-full bg-muted hover:bg-muted/80 transition-colors"><X className="h-3.5 w-3.5 text-muted-foreground" /></button>
-                  <MediaPanel onEmojiSelect={handleEmojiSelect} onGifSelect={handleGifSelect} onStickerSelect={handleStickerSelect} onVideoSelect={handleVideoSelect} draft={text} />
-                </motion.div>
+      {showVoiceRecorder ? (
+        <div className="chat-composer-bar glass-chat-input">
+          <div className="mx-auto w-full max-w-3xl">
+            <VoiceNoteRecorder
+              onSend={onSend}
+              replyToId={replyTo?.id}
+              onRecordingChange={onRecording}
+              onDone={() => {
+                setShowVoiceRecorder(false);
+                onCancelReply();
+              }}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="relative">
+          {/* Action sheets & pickers — centered to match the reading stream */}
+          {(activePanel || tray.length > 0 || matchedCommands.length > 0) && (
+            <div className="mx-auto w-full max-w-3xl space-y-1.5 px-3 pb-1.5 sm:px-4">
+              {activePanel === "media" && (
+                <div className="chat-panel-in relative">
+                  <button
+                    type="button"
+                    onClick={closePanels}
+                    aria-label="Close media picker"
+                    className="chat-btn chat-btn-hover absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" strokeWidth={2} />
+                  </button>
+                  <MediaPanel
+                    onEmojiSelect={handleEmojiSelect}
+                    onGifSelect={handleGifSelect}
+                    onStickerSelect={handleStickerSelect}
+                    onVideoSelect={handleVideoSelect}
+                    draft={text}
+                  />
+                </div>
               )}
-              {showSchedule && (
-                <motion.div key="schedule" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="px-3 pb-1 relative overflow-hidden">
-                  <button onClick={() => setShowSchedule(false)} className="absolute top-1 right-4 z-10 h-6 w-6 flex items-center justify-center rounded-full bg-muted hover:bg-muted/80 transition-colors"><X className="h-3.5 w-3.5 text-muted-foreground" /></button>
-                  <SchedulePicker onSchedule={handleSchedule} onClose={() => setShowSchedule(false)} />
-                </motion.div>
-              )}
-              {showTouchReactions && (
-                <motion.div key="touch" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="px-3 pb-1 relative overflow-hidden">
-                  <button onClick={() => setShowTouchReactions(false)} className="absolute top-1 right-4 z-10 h-6 w-6 flex items-center justify-center rounded-full bg-muted hover:bg-muted/80 transition-colors"><X className="h-3.5 w-3.5 text-muted-foreground" /></button>
-                  <TouchReactionPicker onSelect={handleTouchReaction} onSelectCustom={handleCustomTouchReaction} />
-                </motion.div>
-              )}
-              {showMore && (
-                <motion.div key="more" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="px-3 pb-1 overflow-hidden">
-                  <div className="flex gap-1.5 glass rounded-[20px] p-2 shadow-lg items-center">
-                    <MoreBtn icon={<ImageIcon className="h-5 w-5" />} label="Photos" onClick={() => { imageInputRef.current?.click(); closeAll(); }} />
-                    <MoreBtn icon={<Paperclip className="h-5 w-5" />} label="File" onClick={() => { fileInputRef.current?.click(); closeAll(); }} />
-                    <MoreBtn icon={<Heart className="h-5 w-5" />} label="Touch" onClick={() => { closeAll(); setShowTouchReactions(true); }} />
-                    <MoreBtn icon={<Clock className="h-5 w-5" />} label="Schedule" onClick={() => { closeAll(); setShowSchedule(true); }} />
-                    <MoreBtn icon={<Mail className="h-5 w-5" />} label="Letter" onClick={() => { onOpenLetter?.(); closeAll(); }} />
-                    <MoreBtn icon={<Handshake className="h-5 w-5" />} label="Pact" onClick={() => { onOpenProposal?.(); closeAll(); }} />
-                    <MoreBtn icon={<Flame className="h-5 w-5" />} label="Lantern" onClick={() => { (window as any).__skyLanternComposer?.show?.(); closeAll(); }} />
-                    <button onClick={() => setShowMore(false)} className="ml-auto h-6 w-6 flex items-center justify-center rounded-full bg-muted/50 hover:bg-muted transition-colors"><X className="h-3.5 w-3.5 text-muted-foreground" /></button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
 
-            {/* Photo tray — WhatsApp-style preview before sending */}
-            <AnimatePresence>
+              {activePanel === "schedule" && (
+                <div className="chat-panel-in relative">
+                  <button
+                    type="button"
+                    onClick={closePanels}
+                    aria-label="Close schedule picker"
+                    className="chat-btn chat-btn-hover absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" strokeWidth={2} />
+                  </button>
+                  <SchedulePicker onSchedule={handleSchedule} onClose={closePanels} />
+                </div>
+              )}
+
+              {activePanel === "touch" && (
+                <div className="chat-panel-in relative">
+                  <button
+                    type="button"
+                    onClick={closePanels}
+                    aria-label="Close touch reactions"
+                    className="chat-btn chat-btn-hover absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" strokeWidth={2} />
+                  </button>
+                  <TouchReactionPicker
+                    onSelect={handleTouchReaction}
+                    onSelectCustom={handleCustomTouchReaction}
+                  />
+                </div>
+              )}
+
+              {activePanel === "more" && (
+                <div className="chat-panel-in rounded-2xl border border-border bg-card p-2.5 shadow-xl">
+                  <div className="grid grid-cols-4 gap-1.5">
+                    <MoreBtn
+                      icon={<ImageIcon className="h-5 w-5" strokeWidth={1.8} />}
+                      label="Photos"
+                      tone="bg-sky-500/12 text-sky-600 dark:text-sky-400"
+                      onClick={() => {
+                        haptic.tap();
+                        imageInputRef.current?.click();
+                        closePanels();
+                      }}
+                    />
+                    <MoreBtn
+                      icon={<Paperclip className="h-5 w-5" strokeWidth={1.8} />}
+                      label="File"
+                      tone="bg-slate-500/12 text-slate-700 dark:text-slate-300"
+                      onClick={() => {
+                        haptic.tap();
+                        fileInputRef.current?.click();
+                        closePanels();
+                      }}
+                    />
+                    <MoreBtn
+                      icon={<Heart className="h-5 w-5" strokeWidth={1.8} />}
+                      label="Touch"
+                      tone="bg-rose-500/12 text-rose-600 dark:text-rose-400"
+                      onClick={() => {
+                        haptic.tap();
+                        setActivePanel("touch");
+                      }}
+                    />
+                    <MoreBtn
+                      icon={<Clock className="h-5 w-5" strokeWidth={1.8} />}
+                      label="Schedule"
+                      tone="bg-amber-500/12 text-amber-700 dark:text-amber-400"
+                      onClick={() => {
+                        haptic.tap();
+                        setActivePanel("schedule");
+                      }}
+                    />
+                    <MoreBtn
+                      icon={<Mail className="h-5 w-5" strokeWidth={1.8} />}
+                      label="Letter"
+                      tone="bg-pink-500/12 text-pink-600 dark:text-pink-400"
+                      onClick={() => {
+                        haptic.tap();
+                        onOpenLetter?.();
+                        closePanels();
+                      }}
+                    />
+                    <MoreBtn
+                      icon={<Handshake className="h-5 w-5" strokeWidth={1.8} />}
+                      label="Pact"
+                      tone="bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
+                      onClick={() => {
+                        haptic.tap();
+                        onOpenProposal?.();
+                        closePanels();
+                      }}
+                    />
+                    <MoreBtn
+                      icon={<Flame className="h-5 w-5" strokeWidth={1.8} />}
+                      label="Lantern"
+                      tone="bg-orange-500/12 text-orange-600 dark:text-orange-400"
+                      onClick={() => {
+                        haptic.tap();
+                        (window as unknown as { __skyLanternComposer?: { show?: () => void } })
+                          .__skyLanternComposer?.show?.();
+                        closePanels();
+                      }}
+                    />
+                    <MoreBtn
+                      icon={<Lock className="h-5 w-5" strokeWidth={1.8} />}
+                      label={secretMode ? "Normal" : "Secret"}
+                      tone={secretMode ? "bg-primary text-primary-foreground" : "bg-primary/12 text-primary"}
+                      onClick={() => {
+                        haptic.tap();
+                        setSecretMode((v) => !v);
+                        closePanels();
+                        textareaRef.current?.focus();
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
               {tray.length > 0 && (
-                <motion.div key="tray" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18 }} className="px-3 pb-1.5 overflow-hidden">
-                  <div className="glass rounded-[20px] p-2 shadow-lg">
-                    <div className="flex items-center justify-between px-1.5 pb-1.5">
-                      <span className="text-[11px] font-semibold text-muted-foreground">
-                        {tray.length} photo{tray.length > 1 ? "s" : ""} · {tray.length > 1 ? "sent as an album" : "ready to send"}
-                      </span>
-                      <button onClick={() => { tray.forEach((t) => URL.revokeObjectURL(t.url)); setTray([]); }} className="text-[11px] text-muted-foreground hover:text-foreground">Clear</button>
-                    </div>
-                    <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
-                      {tray.map((t) => (
-                        <div key={t.id} className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-muted">
-                          <img src={t.url} alt="" className="h-full w-full object-cover" draggable={false} />
-                          <button onClick={() => removeFromTray(t.id)} className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/55 text-white" aria-label="Remove photo">
-                            <X className="h-3 w-3" />
-                          </button>
-                        </div>
-                      ))}
-                      <button onClick={() => imageInputRef.current?.click()} className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-xl border border-dashed border-border text-muted-foreground hover:bg-muted/50" aria-label="Add more photos">
-                        <Plus className="h-5 w-5" />
-                      </button>
-                    </div>
+                <div className="chat-panel-in rounded-2xl border border-border bg-card p-2.5 shadow-lg">
+                  <div className="flex items-center justify-between px-1 pb-2">
+                    <span className="text-[12px] font-medium text-muted-foreground tabular-nums">
+                      {tray.length} {tray.length > 1 ? "photos · album" : "photo ready"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        tray.forEach((t) => URL.revokeObjectURL(t.url));
+                        setTray([]);
+                      }}
+                      className="chat-btn text-[12px] font-medium text-muted-foreground"
+                    >
+                      Clear
+                    </button>
                   </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Slash command suggestions */}
-            <AnimatePresence>
-              {matchedCommands.length > 0 && (
-                <motion.div key="cmd-suggest" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.16 }} className="px-3 pb-1.5">
-                  <div className="glass rounded-[18px] p-1.5 shadow-lg">
-                    {matchedCommands.map((c) => (
-                      <button key={c.cmd} onClick={() => runCommand(c.cmd)} className="flex items-center gap-3 w-full px-3 py-2 rounded-[12px] hover:bg-muted/60 transition-colors text-left tappable">
-                        <span className="text-xl">{c.emoji}</span>
-                        <span className="text-[14px] font-semibold text-foreground">{c.cmd}</span>
-                        <span className="text-[12px] text-muted-foreground">{c.label}</span>
-                      </button>
+                  <div className="flex gap-2 overflow-x-auto pb-0.5 scrollbar-thin">
+                    {tray.map((t) => (
+                      <div
+                        key={t.id}
+                        className="relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-xl bg-muted"
+                      >
+                        <img src={t.url} alt="" className="h-full w-full object-cover" draggable={false} />
+                        <button
+                          type="button"
+                          onClick={() => removeFromTray(t.id)}
+                          aria-label="Remove photo"
+                          className="chat-btn absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white"
+                        >
+                          <X className="h-3 w-3" strokeWidth={2.2} />
+                        </button>
+                      </div>
                     ))}
+                    <button
+                      type="button"
+                      onClick={() => imageInputRef.current?.click()}
+                      aria-label="Add more photos"
+                      className="chat-btn chat-btn-hover flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-xl border border-dashed border-border text-muted-foreground"
+                    >
+                      <Plus className="h-5 w-5" strokeWidth={1.75} />
+                    </button>
                   </div>
-                </motion.div>
+                </div>
               )}
-            </AnimatePresence>
 
-            {/* Main input bar */}
-            <div
-              className={`glass-chat-input flex items-end gap-2 px-3 py-2.5 transition-colors ${dragging ? "bg-primary/10 ring-2 ring-primary/40 ring-inset" : ""}`}
-              onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={handleDrop}
-            >
-              <motion.button whileTap={{ scale: 0.88, rotate: showMore ? -45 : 0 }} onClick={() => { setShowMore(!showMore); if (showMore) { setShowTouchReactions(false); setShowSchedule(false); } }} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-all ${showMore ? "bg-primary/10 text-primary" : "hover:bg-muted/60 text-muted-foreground"}`} style={{ transform: showMore ? "rotate(45deg)" : undefined }}>
-                <Plus className="h-5 w-5" />
-              </motion.button>
+              {matchedCommands.length > 0 && (
+                <div className="chat-panel-in rounded-2xl border border-border bg-card p-1.5 shadow-lg">
+                  {matchedCommands.map((c) => (
+                    <button
+                      key={c.cmd}
+                      type="button"
+                      onClick={() => runCommand(c.cmd)}
+                      className="chat-btn chat-btn-hover flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left"
+                    >
+                      <span className="text-[18px] leading-none" aria-hidden="true">
+                        {c.emoji}
+                      </span>
+                      <span className="text-[13.5px] font-semibold text-foreground">{c.cmd}</span>
+                      <span className="truncate text-[12.5px] text-muted-foreground">{c.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
-              <input ref={fileInputRef} type="file" multiple accept="image/*,video/*,audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.txt,.csv" onChange={handleFileUpload} className="hidden" />
-              <input ref={imageInputRef} type="file" multiple accept="image/*,video/*" onChange={handleFileUpload} className="hidden" />
+          {/* Main composer bar — crisp 3-column alignment */}
+          <div
+            className={`chat-composer-bar glass-chat-input ${
+              dragging ? "bg-primary/10 ring-2 ring-inset ring-primary/40" : ""
+            }`}
+            onDragOver={(e) => {
+              if (e.dataTransfer.types.includes("Files")) {
+                e.preventDefault();
+                setDragging(true);
+              }
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={handleDrop}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept="image/*,video/*,audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.txt,.csv"
+              onChange={handleFileUpload}
+              className="hidden"
+            />
+            <input
+              ref={imageInputRef}
+              type="file"
+              multiple
+              accept="image/*,video/*"
+              onChange={handleFileUpload}
+              className="hidden"
+            />
 
-              <motion.button whileTap={{ scale: 0.88 }} onPointerEnter={preloadEmojiData} onTouchStart={preloadEmojiData} onClick={() => { setShowMedia(!showMedia); closeAll(); if (!showMedia) setShowMedia(true); }} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${showMedia ? "bg-primary/10 text-primary" : "hover:bg-muted/60 text-muted-foreground"}`}>
-                <Smile className="h-5 w-5" />
-              </motion.button>
+            <div className="mx-auto w-full max-w-3xl">
+              {secretMode && (
+                <div className="mb-1.5 flex items-center justify-between px-1">
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-primary">
+                    <Lock className="h-3.5 w-3.5" strokeWidth={2} />
+                    Secret message
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSecretMode(false)}
+                    className="chat-btn text-[12px] font-medium text-muted-foreground"
+                  >
+                    Turn off
+                  </button>
+                </div>
+              )}
 
-              <div className="flex-1 relative">
-                <AnimatePresence>
-                  {secretMode && (
-                    <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 4 }} className="absolute -top-6 left-2 text-[10px] text-primary font-medium flex items-center gap-1">
-                      <Lock className="h-3 w-3" /> Secret message mode
+              <div className="flex min-w-0 items-end gap-2">
+                {/* Attach / Actions */}
+                <button
+                  type="button"
+                  onClick={() => setActivePanel((p) => (p === "more" ? null : "more"))}
+                  aria-label="More actions"
+                  aria-expanded={moreOpen}
+                  className={`chat-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-full border ${
+                    moreOpen
+                      ? "border-primary/20 bg-primary/12 text-primary"
+                      : "border-border/80 bg-secondary/70 text-foreground/80 chat-btn-hover"
+                  }`}
+                >
+                  <Plus
+                    className={`chat-plus-icon h-[20px] w-[20px] ${moreOpen ? "chat-plus-icon-open" : ""}`}
+                    strokeWidth={1.9}
+                  />
+                </button>
+
+                {/* Pill input housing Emoji + Textarea + Secret toggle (min-w-0 prevents cols=20 intrinsic overflow pushing Send/Mic off mobile screens) */}
+                <div
+                  className={`flex min-h-[40px] min-w-0 flex-1 items-end rounded-[22px] border px-1.5 py-0.5 ${
+                    secretMode
+                      ? "border-primary/35 bg-primary/[0.06]"
+                      : "border-border/80 bg-secondary/55"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onPointerEnter={preloadEmojiData}
+                    onTouchStart={preloadEmojiData}
+                    onClick={() => setActivePanel((p) => (p === "media" ? null : "media"))}
+                    aria-label="Emoji, GIFs, and stickers"
+                    aria-expanded={mediaOpen}
+                    className={`chat-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                      mediaOpen ? "bg-primary/12 text-primary" : "text-muted-foreground chat-btn-hover"
+                    }`}
+                  >
+                    <Smile className="h-[19px] w-[19px]" strokeWidth={1.8} />
+                  </button>
+
+                  <textarea
+                    ref={textareaRef}
+                    value={text}
+                    onChange={(e) => {
+                      setText(e.target.value);
+                      adjustHeight();
+                      onTyping();
+                    }}
+                    onKeyDown={handleKeyDown}
+                    onPaste={handlePaste}
+                    placeholder={secretMode ? secretPlaceholder : placeholder}
+                    rows={1}
+                    className={`max-h-[120px] min-h-[36px] w-0 min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-[7px] text-[16px] sm:text-[15px] leading-[1.35] text-foreground placeholder:text-muted-foreground/75 focus:outline-none scrollbar-thin ${
+                      useHandwritingFont ? "font-handwriting" : ""
+                    }`}
+                    style={
+                      useHandwritingFont && customFontSize
+                        ? { fontSize: customFontSize, lineHeight: "1.4" }
+                        : undefined
+                    }
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptic.tap();
+                      setSecretMode((v) => !v);
+                    }}
+                    aria-label={secretMode ? "Disable secret message" : "Enable secret message"}
+                    title="Secret message"
+                    className={`chat-btn hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                      secretMode ? "bg-primary text-primary-foreground" : "text-muted-foreground chat-btn-hover"
+                    }`}
+                  >
+                    <Lock className="h-[16px] w-[16px]" strokeWidth={1.85} />
+                  </button>
+                </div>
+
+                {/* Morphing Send ↔ Mic spring swap */}
+                <AnimatePresence mode="wait" initial={false}>
+                  {canSend ? (
+                    <motion.button
+                      key="send"
+                      type="button"
+                      initial={{ opacity: 0, scale: 0.78, rotate: -10 }}
+                      animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                      exit={{ opacity: 0, scale: 0.78, rotate: 10 }}
+                      transition={{ type: "spring", stiffness: 520, damping: 30 }}
+                      onClick={() => {
+                        haptic.tap();
+                        handleSend();
+                      }}
+                      disabled={uploading}
+                      aria-label="Send message"
+                      className="chat-btn chat-send-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm disabled:opacity-45"
+                    >
+                      <Send className="h-[18px] w-[18px]" strokeWidth={1.9} />
+                    </motion.button>
+                  ) : (
+                    <motion.div
+                      key="mic"
+                      className="shrink-0"
+                      initial={{ opacity: 0, scale: 0.78 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.78 }}
+                      transition={{ type: "spring", stiffness: 520, damping: 30 }}
+                    >
+                      <MicButton
+                        onClick={() => {
+                          haptic.tap();
+                          closePanels();
+                          setShowVoiceRecorder(true);
+                        }}
+                      />
                     </motion.div>
                   )}
                 </AnimatePresence>
-                <textarea
-                  ref={textareaRef}
-                  value={text}
-                  onChange={(e) => { setText(e.target.value); adjustHeight(); onTyping(); }}
-                  onKeyDown={handleKeyDown}
-                  onPaste={handlePaste}
-                  placeholder={secretMode ? secretPlaceholder : placeholder}
-                  rows={1}
-                  className={`w-full resize-none rounded-[20px] border-0 px-4 py-2.5 text-[15px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/20 scrollbar-thin transition-all ${
-                    secretMode ? "bg-primary/8 ring-1 ring-primary/20" : "bg-muted/50 ring-1 ring-border/40"
-                  } ${useHandwritingFont ? "font-handwriting" : ""}`}
-                  style={{
-                    maxHeight: 120,
-                    ...(useHandwritingFont && customFontSize ? { fontSize: customFontSize, lineHeight: "1.4" } : {})
-                  }}
-                />
               </div>
-
-              <motion.button whileTap={{ scale: 0.88 }} onClick={() => setSecretMode(!secretMode)} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-all ${secretMode ? "bg-primary text-primary-foreground" : "hover:bg-muted/60 text-muted-foreground"}`} title="Secret message">
-                <Lock className="h-4 w-4" />
-              </motion.button>
-
-              {/* Send ↔ Mic animated swap */}
-              <AnimatePresence mode="wait" initial={false}>
-                {text.trim() || uploading || tray.length > 0 ? (
-                  <motion.button key="send" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.7, opacity: 0 }} transition={{ type: "spring", stiffness: 500, damping: 28 }} whileTap={{ scale: 0.88 }} whileHover={{ scale: 1.05 }} onClick={handleSend} disabled={(!text.trim() && !uploading && tray.length === 0) || sending} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30 transition-all shadow-sm shadow-primary/20">
-                    <Send className="h-[18px] w-[18px]" />
-                  </motion.button>
-                ) : (
-                  <motion.div key="mic" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.7, opacity: 0 }} transition={{ type: "spring", stiffness: 500, damping: 28 }}>
-                    <MicButton onClick={() => { closeAll(); setShowVoiceRecorder(true); }} />
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </div>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </div>
   );
 };
 
-
-const MoreBtn: React.FC<{ icon: React.ReactNode; label: string; onClick: () => void }> = ({ icon, label, onClick }) => (
-  <motion.button
-    whileTap={{ scale: 0.9 }}
+const MoreBtn: React.FC<{
+  icon: React.ReactNode;
+  label: string;
+  tone: string;
+  onClick: () => void;
+}> = ({ icon, label, tone, onClick }) => (
+  <button
+    type="button"
     onClick={onClick}
-    className="flex flex-col items-center gap-0.5 p-2 rounded-xl hover:bg-muted/50 transition-colors text-muted-foreground"
+    className="chat-tile-btn flex flex-col items-center justify-center gap-1.5 rounded-xl py-2 px-1"
   >
-    {icon}
-    <span className="text-[9px]">{label}</span>
-  </motion.button>
+    <span className={`chat-tile-circle flex h-12 w-12 items-center justify-center rounded-2xl ${tone}`}>
+      {icon}
+    </span>
+    <span className="text-[11.5px] font-medium leading-none text-foreground/85">{label}</span>
+  </button>
 );
 
 export default MessageInput;

@@ -36,7 +36,7 @@ const ImageLightbox: React.FC<ImageLightboxProps> = ({ src, type = "image", imag
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/92 flex items-center justify-center animate-fade-in select-none"
+      className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center animate-fade-in select-none"
       onClick={onClose}
       onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
       onTouchEnd={(e) => {

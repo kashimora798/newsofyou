@@ -201,8 +201,8 @@ const MessageList: React.FC<MessageListProps> = ({
     const el = document.getElementById(`msg-${id}`);
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "center" });
-      el.classList.add("ring-2", "ring-primary/50");
-      setTimeout(() => el.classList.remove("ring-2", "ring-primary/50"), 2000);
+      el.classList.add("chat-msg-highlight");
+      setTimeout(() => el.classList.remove("chat-msg-highlight"), 2000);
     }
   }, []);
 
@@ -286,11 +286,12 @@ const MessageList: React.FC<MessageListProps> = ({
         ref={containerRef}
         onScroll={handleScroll}
         onClick={handleBgClick}
-        className="h-full overflow-y-auto px-3 py-3 scrollbar-overlay"
+        className="chat-scroll-pane h-full overflow-y-auto py-3 scrollbar-overlay"
       >
+        <div className="mx-auto w-full max-w-3xl pb-2">
         {loadingMore && (
           <div className="flex justify-center py-3">
-            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
         )}
 
@@ -329,6 +330,7 @@ const MessageList: React.FC<MessageListProps> = ({
           <TypingIndicator themeText={typingText} isRecording={partnerRecording} />
         )}
         <div ref={bottomRef} />
+        </div>
       </div>
 
       {showScrollBtn && <ScrollToBottom onClick={() => scrollToBottom()} />}

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useCallback, useMemo } from "react";
-import { Check, CheckCheck, Clock, Copy, Reply, SmilePlus, Music, Bookmark, Pin, Brain, Sparkles, MoreHorizontal, Play } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Check, CheckCheck, Clock, Copy, Reply, SmilePlus, Music, Bookmark, Pin, Brain, Sparkles, MoreHorizontal, Play, X } from "lucide-react";
 import { formatMessageTime, formatFullDate } from "@/lib/dateUtils";
 import { formatMessageContent } from "@/lib/formatMessage";
 import FileBubble from "./FileBubble";
@@ -50,8 +51,10 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   const [showFullEmojiPicker, setShowFullEmojiPicker] = useState(false);
   const [showMsgInfo, setShowMsgInfo] = useState(false);
   const [reactionAnimation, setReactionAnimation] = useState<string | null>(null);
-  const [swipeX, setSwipeX] = useState(0);
-  const [swipeReleasing, setSwipeReleasing] = useState(false);
+  const [pulseKey, setPulseKey] = useState(0);
+  const bubbleWrapRef = useRef<HTMLDivElement>(null);
+  const replyIconRef = useRef<HTMLDivElement>(null);
+  const swipeXRef = useRef(0);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartPos = useRef<{ x: number; y: number } | null>(null);
   const isSwiping = useRef(false);
@@ -81,24 +84,44 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
 
   const handleReact = useCallback((emoji: string) => {
     setReactionAnimation(emoji);
+    setPulseKey((k) => k + 1);
     setTimeout(() => setReactionAnimation(null), 900);
     haptic.success();
     onReact?.(emoji);
     setShowReactions(false);
     setShowFullEmojiPicker(false);
+    setShowMsgInfo(false);
   }, [onReact]);
+
+  const applySwipeStyles = useCallback((x: number, animate: boolean) => {
+    const wrap = bubbleWrapRef.current;
+    const icon = replyIconRef.current;
+    const ease = "cubic-bezier(0.23, 1, 0.32, 1)";
+    if (wrap) {
+      wrap.style.transition = animate ? `transform 240ms ${ease}` : "none";
+      wrap.style.transform = x !== 0 ? `translateX(${x}px)` : "";
+    }
+    if (icon) {
+      const progress = Math.min(Math.abs(x) / SWIPE_THRESHOLD, 1);
+      const committed = Math.abs(x) >= SWIPE_THRESHOLD;
+      icon.style.transition = animate ? `opacity 180ms ${ease}, transform 220ms ${ease}` : "none";
+      icon.style.opacity = Math.abs(x) > 8 ? String(progress) : "0";
+      icon.style.transform = `translateY(-50%) scale(${0.65 + progress * 0.4}) rotate(${committed ? (isOwn ? -12 : 12) : 0}deg)`;
+      icon.dataset.committed = committed ? "1" : "0";
+    }
+  }, [isOwn]);
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     touchStartPos.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     isSwiping.current = false;
     hapticTriggered.current = false;
-    setSwipeReleasing(false);
+    swipeXRef.current = 0;
     longPressTimer.current = setTimeout(() => {
       if (!isSwiping.current) {
         haptic.impact();
         setShowMsgInfo(true);
       }
-    }, 450);
+    }, 420);
   }, []);
 
   const handleTouchMove = useCallback((e: React.TouchEvent) => {
@@ -107,47 +130,48 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
     const dy = Math.abs(e.touches[0].clientY - touchStartPos.current.y);
     const absDx = Math.abs(dx);
 
-    if (dy > 30) {
+    if (dy > 26) {
       if (longPressTimer.current) clearTimeout(longPressTimer.current);
-      setSwipeX(0);
+      if (swipeXRef.current !== 0) {
+        swipeXRef.current = 0;
+        applySwipeStyles(0, true);
+      }
       isSwiping.current = false;
       return;
     }
 
-    if (absDx > 15 && absDx > dy) {
+    if (absDx > 14 && absDx > dy) {
       isSwiping.current = true;
       if (longPressTimer.current) clearTimeout(longPressTimer.current);
       const swipeDir = isOwn ? Math.min(0, dx) : Math.max(0, dx);
-      // Rubber-band resistance past the threshold so the pull feels physical.
-      const raw = isOwn ? Math.max(swipeDir, -120) : Math.min(swipeDir, 120);
+      // Rubber-band resistance past commit threshold — direct DOM write for 120Hz tracking
+      const raw = isOwn ? Math.max(swipeDir, -110) : Math.min(swipeDir, 110);
       const over = Math.abs(raw) - SWIPE_THRESHOLD;
-      const eased =
-        over > 0
-          ? Math.sign(raw) * (SWIPE_THRESHOLD + over * 0.35)
-          : raw;
-      setSwipeX(eased);
+      const eased = over > 0 ? Math.sign(raw) * (SWIPE_THRESHOLD + over * 0.32) : raw;
+      swipeXRef.current = eased;
+      applySwipeStyles(eased, false);
       if (Math.abs(raw) >= SWIPE_THRESHOLD && !hapticTriggered.current) {
         hapticTriggered.current = true;
         haptic.impact();
       } else if (Math.abs(raw) < SWIPE_THRESHOLD && hapticTriggered.current) {
-        // Pulled back below threshold — re-arm so re-crossing buzzes again.
         hapticTriggered.current = false;
       }
     } else if (absDx > 10 || dy > 10) {
       if (longPressTimer.current) clearTimeout(longPressTimer.current);
     }
-  }, [isOwn]);
+  }, [applySwipeStyles, isOwn]);
 
   const handleTouchEnd = useCallback(() => {
     if (longPressTimer.current) clearTimeout(longPressTimer.current);
-    if (isSwiping.current && Math.abs(swipeX) >= SWIPE_THRESHOLD) {
+    const finalX = swipeXRef.current;
+    if (isSwiping.current && Math.abs(finalX) >= SWIPE_THRESHOLD) {
       haptic.success();
       onReply?.(message);
     }
     isSwiping.current = false;
-    setSwipeReleasing(true);
-    setSwipeX(0);
-  }, [swipeX, message, onReply]);
+    swipeXRef.current = 0;
+    applySwipeStyles(0, true);
+  }, [applySwipeStyles, message, onReply]);
 
   const lastTap = useRef(0);
   const handleDoubleTap = useCallback(() => {
@@ -171,10 +195,6 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
     acc[r.emoji] = (acc[r.emoji] ?? 0) + 1;
     return acc;
   }, {});
-
-  const replyIconScale = Math.min(Math.abs(swipeX) / SWIPE_THRESHOLD, 1);
-  const showReplyIcon = Math.abs(swipeX) > 10;
-  const committed = Math.abs(swipeX) >= SWIPE_THRESHOLD;
 
   // Coin flip result — persistent card
   if (msgType === "coinflip") {
@@ -342,78 +362,181 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
       onTouchEnd={handleTouchEnd}
       onClick={handleDoubleTap}
     >
-      {/* Tap-away backdrop to dismiss any open menu/picker */}
-      {(showMsgInfo || showReactions || showFullEmojiPicker) && (
-        <div
-          className="fixed inset-0 z-20"
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowMsgInfo(false);
-            setShowReactions(false);
-            setShowFullEmojiPicker(false);
-          }}
-        />
-      )}
+      {/* Solid dim scrim + detached floating action cards (zero glassmorphism) */}
+      {(showMsgInfo || showReactions || showFullEmojiPicker) &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="chat-backdrop-in fixed inset-0 z-40 bg-black/45 md:bg-transparent"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowMsgInfo(false);
+              setShowReactions(false);
+              setShowFullEmojiPicker(false);
+            }}
+          />,
+          document.body,
+        )}
+
+      {showFullEmojiPicker &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="chat-sheet-up chat-safe-bottom fixed inset-x-3 bottom-3 z-50 mx-auto max-w-md rounded-2xl border border-border bg-card p-2.5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-1.5 flex items-center justify-between px-1">
+              <span className="text-[13.5px] font-semibold text-foreground">Pick a reaction</span>
+              <button
+                type="button"
+                onClick={() => setShowFullEmojiPicker(false)}
+                aria-label="Close reactions"
+                className="chat-btn chat-btn-hover flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-muted-foreground"
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={2} />
+              </button>
+            </div>
+            <EmojiPicker onSelect={handleReact} />
+          </div>,
+          document.body,
+        )}
+
+      {showMsgInfo &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="chat-safe-bottom fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-md flex-col gap-2.5 md:hidden"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-label="Message actions"
+          >
+            {/* 1. Floating solid reaction pill */}
+            <div
+              className="chat-pop-in flex items-center justify-between rounded-full border border-border bg-card px-2 py-1.5 shadow-xl"
+              style={{ animationDelay: "15ms" }}
+            >
+              {QUICK_REACTIONS.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  onClick={() => handleReact(emoji)}
+                  className="chat-btn flex h-10 w-10 items-center justify-center rounded-full text-[23px] leading-none"
+                >
+                  {emoji}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMsgInfo(false);
+                  setShowFullEmojiPicker(true);
+                }}
+                aria-label="More reactions"
+                className="chat-btn flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-foreground"
+              >
+                <SmilePlus className="h-[18px] w-[18px]" strokeWidth={1.85} />
+              </button>
+            </div>
+
+            {/* 2. Solid grouped action card */}
+            <div className="chat-sheet-up overflow-hidden rounded-[22px] border border-border bg-card shadow-2xl">
+              {/* Compact message context snippet */}
+              <div className="border-b border-border px-4 py-3">
+                <p className="truncate text-[13.5px] font-medium text-foreground">
+                  {message.content?.trim() || (hasImage ? "Photo" : hasVideo ? "Video" : hasGif ? "GIF" : "Message")}
+                </p>
+                <p className="mt-0.5 text-[11.5px] text-muted-foreground tabular-nums">
+                  Sent {formatFullDate(message.created_at ?? "")}
+                  {isOwn && message.seen_at ? " · Seen" : isOwn && message.delivered_at ? " · Delivered" : ""}
+                </p>
+              </div>
+
+              {/* Quick 4-up primary actions (compact, thumb-first) */}
+              <div className="grid grid-cols-4 gap-1 px-2.5 py-3">
+                {onReply && (
+                  <ActionTile
+                    icon={<Reply className="h-[19px] w-[19px]" strokeWidth={1.85} />}
+                    label="Reply"
+                    onClick={() => { onReply(message); setShowMsgInfo(false); }}
+                  />
+                )}
+                {message.content && (
+                  <ActionTile
+                    icon={<Copy className="h-[19px] w-[19px]" strokeWidth={1.85} />}
+                    label="Copy"
+                    onClick={handleCopy}
+                  />
+                )}
+                {onBookmark && (
+                  <ActionTile
+                    icon={<Bookmark className="h-[19px] w-[19px]" strokeWidth={1.85} />}
+                    label="Save"
+                    onClick={() => { onBookmark(message); setShowMsgInfo(false); }}
+                  />
+                )}
+                {onPin && (
+                  <ActionTile
+                    icon={<Pin className="h-[19px] w-[19px]" strokeWidth={1.85} />}
+                    label={isPinned ? "Unpin" : "Pin"}
+                    active={isPinned}
+                    onClick={() => { onPin(message); setShowMsgInfo(false); }}
+                  />
+                )}
+              </div>
+
+              {/* Secondary AI actions, separated cleanly */}
+              {((onTeachAi && message.content) || (onAskCompanion && !isOwn && message.content)) && (
+                <div className="divide-y divide-border border-t border-border">
+                  {onTeachAi && message.content && (
+                    <SheetBtn
+                      icon={<Brain className="h-[18px] w-[18px]" strokeWidth={1.8} />}
+                      label="Teach AI from this message"
+                      onClick={() => { onTeachAi(message); setShowMsgInfo(false); }}
+                    />
+                  )}
+                  {onAskCompanion && !isOwn && message.content && (
+                    <SheetBtn
+                      icon={<Sparkles className="h-[18px] w-[18px]" strokeWidth={1.8} />}
+                      label="Ask companion"
+                      onClick={() => { onAskCompanion(message); setShowMsgInfo(false); }}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
+
       {reactionAnimation && (
         <ReactionParticles emoji={reactionAnimation} isOwn={isOwn} />
       )}
 
-      {/* Swipe reply icon — grows, rotates and brightens as you pass the commit point */}
-      {showReplyIcon && (
-        <div
-          className={`absolute top-1/2 ${isOwn ? "right-2" : "left-2"} z-10`}
-          style={{
-            opacity: replyIconScale,
-            transform: `translateY(-50%) scale(${0.6 + replyIconScale * 0.55}) rotate(${committed ? (isOwn ? 360 : -360) : 0}deg)`,
-            transition: "transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)",
-          }}
-        >
-          <div
-            className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors ${
-              committed ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30" : "bg-primary/15 text-primary"
-            }`}
-          >
-            <Reply className="h-4 w-4" />
-          </div>
+      {/* Swipe reply arrow — updated directly via ref during drag for 120Hz fluidity */}
+      <div
+        ref={replyIconRef}
+        className={`pointer-events-none absolute top-1/2 ${isOwn ? "right-2" : "left-2"} z-10 opacity-0`}
+        style={{ transform: "translateY(-50%) scale(0.65)" }}
+        aria-hidden="true"
+      >
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md">
+          <Reply className="h-4 w-4" strokeWidth={2} />
         </div>
-      )}
+      </div>
 
       <div
-        className="relative max-w-[80%] md:max-w-[65%]"
-        style={{
-          transform: swipeX !== 0 ? `translateX(${swipeX}px)` : undefined,
-          transition:
-            swipeX === 0
-              ? swipeReleasing
-                ? "transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)"
-                : "transform 0.25s ease-out"
-              : "none",
-        }}
+        ref={bubbleWrapRef}
+        className="relative max-w-[84%] sm:max-w-[78%] md:max-w-[65%]"
       >
-        {/* Quick reaction bar */}
+        {/* Quick reaction bar (desktop / quick trigger) */}
         {showReactions && (
           <QuickReactionBar isOwn={isOwn} onReact={handleReact} onMore={() => { setShowFullEmojiPicker(true); setShowReactions(false); }} onClose={() => setShowReactions(false)} />
         )}
 
-        {/* Full emoji picker */}
-        {showFullEmojiPicker && (
-          <div className={`absolute ${isOwn ? "right-0" : "left-0"} -top-[320px] z-30 w-72`}>
-            <div className="relative">
-              <button onClick={() => setShowFullEmojiPicker(false)} className="absolute -top-2 -right-2 z-40 h-6 w-6 rounded-full bg-muted flex items-center justify-center text-xs">✕</button>
-              <EmojiPicker onSelect={handleReact} />
-            </div>
-          </div>
-        )}
-
-        {/* Message info popup */}
+        {/* Desktop message info popover (solid, crisp) */}
         {showMsgInfo && (
-          <div className={`absolute ${isOwn ? "right-0" : "left-0"} -top-2 -translate-y-full z-30 rounded-[18px] shadow-xl py-1.5 min-w-[190px] animate-scale-in overflow-hidden`}
-            style={{
-              background: "hsl(var(--popover) / 0.82)",
-              backdropFilter: "blur(24px) saturate(180%)",
-              WebkitBackdropFilter: "blur(24px) saturate(180%)",
-              border: "0.5px solid hsl(var(--border) / 0.7)",
-            }}
+          <div
+            className={`hidden md:block chat-pop-in absolute ${isOwn ? "right-0" : "left-0"} -top-2 -translate-y-full z-50 rounded-[16px] border border-border bg-card shadow-xl py-1.5 min-w-[208px] overflow-hidden`}
           >
             {onReply && (
               <InfoBtn icon={<Reply className="h-3.5 w-3.5 text-muted-foreground" />} label="Reply" onClick={() => { onReply(message); setShowMsgInfo(false); }} />
@@ -423,10 +546,10 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
               <InfoBtn icon={<Copy className="h-3.5 w-3.5 text-muted-foreground" />} label="Copy" onClick={handleCopy} />
             )}
             {onBookmark && (
-              <InfoBtn icon={<Bookmark className="h-3.5 w-3.5 text-muted-foreground" />} label="Remember This" onClick={() => { onBookmark(message); setShowMsgInfo(false); }} />
+              <InfoBtn icon={<Bookmark className="h-3.5 w-3.5 text-muted-foreground" />} label="Remember this" onClick={() => { onBookmark(message); setShowMsgInfo(false); }} />
             )}
             {onPin && (
-              <InfoBtn icon={<Pin className="h-3.5 w-3.5 text-muted-foreground" />} label={isPinned ? "Unpin Message" : "Pin Message"} onClick={() => { onPin(message); setShowMsgInfo(false); }} />
+              <InfoBtn icon={<Pin className="h-3.5 w-3.5 text-muted-foreground" />} label={isPinned ? "Unpin message" : "Pin message"} onClick={() => { onPin(message); setShowMsgInfo(false); }} />
             )}
             {onTeachAi && message.content && (
               <InfoBtn icon={<Brain className="h-3.5 w-3.5 text-muted-foreground" />} label="Teach AI" onClick={() => { onTeachAi(message); setShowMsgInfo(false); }} />
@@ -434,8 +557,8 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
             {onAskCompanion && !isOwn && message.content && (
               <InfoBtn icon={<Sparkles className="h-3.5 w-3.5 text-muted-foreground" />} label="Ask companion" onClick={() => { onAskCompanion(message); setShowMsgInfo(false); }} />
             )}
-            <div className="border-t border-border/40 my-1" />
-            <div className="px-3 py-2 text-[10px] text-muted-foreground space-y-0.5">
+            <div className="border-t border-border/50 my-1" />
+            <div className="px-3 py-2 text-[11px] text-muted-foreground tabular-nums space-y-0.5">
               <p>Sent: {formatFullDate(message.created_at ?? "")}</p>
               {isOwn && message.delivered_at && <p>Delivered: {formatFullDate(message.delivered_at)}</p>}
               {isOwn && message.seen_at && <p>Seen: {formatFullDate(message.seen_at)}</p>}
@@ -446,7 +569,8 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
 
         {/* Bubble */}
         <div
-          className={`rounded-[20px] ${albumUrls.length > 0 ? "p-1.5" : "px-3.5 py-2"} ${
+          key={pulseKey > 0 ? pulseKey : undefined}
+          className={`${pulseKey > 0 ? "chat-bubble-pulse " : ""}rounded-[20px] ${albumUrls.length > 0 ? "p-1.5" : "px-3.5 py-2"} ${
             jumbo
               ? "bg-transparent shadow-none px-1"
               : isOwn
@@ -458,10 +582,13 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
           {message.reply_to_id && (
             <div
               onClick={(e) => { e.stopPropagation(); onScrollToMessage?.(message.reply_to_id!); }}
-              className="mb-1.5 px-2.5 py-1.5 rounded-xl bg-muted/40 border-l-2 border-primary/60 text-xs cursor-pointer hover:bg-muted/60 transition-colors"
+              className="chat-btn mb-1.5 flex items-start gap-2 rounded-xl bg-foreground/[0.06] px-2.5 py-1.5 text-xs cursor-pointer"
             >
-              <p className="font-semibold text-primary text-[10px]">{replyToMessage?.username ?? "..."}</p>
-              <p className="text-muted-foreground truncate">{replyToMessage?.content || (replyToMessage?.image_url ? "📷 Photo" : (replyToMessage as any)?.gif_url ? "GIF" : "📎 Attachment")}</p>
+              <Reply className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.9} />
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-semibold leading-tight text-primary truncate">{replyToMessage?.username ?? "…"}</p>
+                <p className="truncate text-[12px] text-muted-foreground">{replyToMessage?.content || (replyToMessage?.image_url ? "Photo" : (replyToMessage as any)?.gif_url ? "GIF" : "Attachment")}</p>
+              </div>
             </div>
           )}
 
@@ -580,11 +707,12 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
               {Object.entries(reactionGroups).map(([emoji, count]) => (
                 <button
                   key={emoji}
+                  type="button"
                   onClick={(e) => { e.stopPropagation(); handleReact(emoji); }}
-                  className="flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-card/70 ring-1 ring-border/50 hover:bg-card text-xs transition-all active:scale-110"
+                  className="chat-btn flex items-center gap-1 px-2 py-0.5 rounded-full bg-card/85 border border-border/70 text-[12px] tabular-nums"
                 >
                   <span>{emoji}</span>
-                  {count > 1 && <span className="text-muted-foreground">{count}</span>}
+                  {count > 1 && <span className="text-muted-foreground font-medium">{count}</span>}
                 </button>
               ))}
             </div>
@@ -594,28 +722,34 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
           <StatusRow isOwn={isOwn} message={message} />
         </div>
 
-        {/* Desktop hover actions */}
-        <div className={`absolute top-1/2 -translate-y-1/2 ${isOwn ? "-left-16" : "-right-16"} opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex items-center gap-0.5`}>
+        {/* Desktop hover actions (capability-gated via chat.css) */}
+        <div className={`chat-row-actions absolute top-1/2 -translate-y-1/2 ${isOwn ? "-left-[84px]" : "-right-[84px]"} hidden md:flex items-center gap-0.5`}>
           <button
+            type="button"
             onClick={(e) => { e.stopPropagation(); onReply?.(message); }}
-            className="p-1.5 rounded-full hover:bg-muted transition-colors"
+            className="chat-btn chat-btn-hover flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground"
+            aria-label="Reply"
             title="Reply"
           >
-            <Reply className="h-3.5 w-3.5 text-muted-foreground" />
+            <Reply className="h-3.5 w-3.5" strokeWidth={1.8} />
           </button>
           <button
+            type="button"
             onClick={(e) => { e.stopPropagation(); setShowReactions(true); }}
-            className="p-1.5 rounded-full hover:bg-muted transition-colors"
+            className="chat-btn chat-btn-hover flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground"
+            aria-label="React"
             title="React"
           >
-            <SmilePlus className="h-3.5 w-3.5 text-muted-foreground" />
+            <SmilePlus className="h-3.5 w-3.5" strokeWidth={1.8} />
           </button>
           <button
+            type="button"
             onClick={(e) => { e.stopPropagation(); setShowMsgInfo(true); }}
-            className="p-1.5 rounded-full hover:bg-muted transition-colors"
+            className="chat-btn chat-btn-hover flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground"
+            aria-label="More options"
             title="More"
           >
-            <MoreHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
+            <MoreHorizontal className="h-3.5 w-3.5" strokeWidth={1.8} />
           </button>
         </div>
       </div>
@@ -627,31 +761,68 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
 // Status row — shared between bubble types
 const StatusRow: React.FC<{ isOwn: boolean; message: Tables<"messages"> }> = ({ isOwn, message }) => (
   <div className={`flex items-center gap-1 mt-0.5 ${isOwn ? "justify-end" : "justify-start"}`}>
-    <span className="text-[10px] opacity-50">{formatMessageTime(message.created_at ?? "")}</span>
+    <span className="text-[10.5px] opacity-55 tabular-nums">{formatMessageTime(message.created_at ?? "")}</span>
     {isOwn && (
       <span className="inline-flex">
         {(message as any).status === "sending" ? (
-          <Clock className="h-3 w-3 opacity-40" />
+          <Clock className="h-3 w-3 opacity-45" />
         ) : message.seen ? (
           <CheckCheck className="h-3.5 w-3.5 text-seen" />
         ) : message.delivered ? (
-          <CheckCheck className="h-3.5 w-3.5 opacity-40" />
+          <CheckCheck className="h-3.5 w-3.5 opacity-45" />
         ) : (
-          <Check className="h-3.5 w-3.5 opacity-40" />
+          <Check className="h-3.5 w-3.5 opacity-45" />
         )}
       </span>
     )}
   </div>
 );
 
-// Info button for context menu
+// Mobile quick-action tile inside the floating card menu
+const ActionTile: React.FC<{ icon: React.ReactNode; label: string; active?: boolean; onClick: () => void }> = ({
+  icon,
+  label,
+  active,
+  onClick,
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="chat-tile-btn flex flex-col items-center justify-center gap-1.5 rounded-2xl py-1.5"
+  >
+    <span
+      className={`chat-tile-circle flex h-11 w-11 items-center justify-center rounded-2xl ${
+        active ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"
+      }`}
+    >
+      {icon}
+    </span>
+    <span className="text-[11.5px] font-medium leading-none text-foreground">
+      {label}
+    </span>
+  </button>
+);
+
+// Mobile secondary action row
+const SheetBtn: React.FC<{ icon: React.ReactNode; label: string; onClick: () => void }> = ({ icon, label, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="chat-btn chat-btn-hover flex h-12 w-full items-center gap-3 px-4 text-left text-[14px] font-medium text-foreground"
+  >
+    <span className="text-muted-foreground">{icon}</span>
+    <span>{label}</span>
+  </button>
+);
+
+// Info button for desktop context menu
 const InfoBtn: React.FC<{ icon: React.ReactNode; label: string; onClick: () => void }> = ({ icon, label, onClick }) => (
-  <button onClick={onClick} className="flex items-center gap-2.5 w-full px-3 py-2 text-xs hover:bg-muted/50 transition-colors">
+  <button type="button" onClick={onClick} className="chat-btn chat-btn-hover flex items-center gap-2.5 w-full px-3 py-2 text-[12.5px] text-left">
     {icon} {label}
   </button>
 );
 
-// Quick reaction bar
+// Quick reaction bar (pure CSS animations from chat.css — zero inline <style> injection)
 const QuickReactionBar: React.FC<{
   isOwn: boolean;
   onReact: (emoji: string) => void;
@@ -659,34 +830,29 @@ const QuickReactionBar: React.FC<{
   onClose: () => void;
 }> = ({ isOwn, onReact, onMore }) => (
   <div
-    className={`absolute ${isOwn ? "right-0" : "left-0"} -top-11 flex gap-0.5 rounded-full px-1.5 py-1 shadow-xl z-20 animate-scale-in`}
-    style={{
-      background: "hsl(var(--popover) / 0.82)",
-      backdropFilter: "blur(24px) saturate(180%)",
-      WebkitBackdropFilter: "blur(24px) saturate(180%)",
-      border: "0.5px solid hsl(var(--border) / 0.7)",
-    }}
+    className={`chat-pop-in absolute ${isOwn ? "right-0" : "left-0"} -top-11 flex gap-0.5 rounded-full border border-border bg-card px-1.5 py-1 shadow-xl z-20`}
     onClick={(e) => e.stopPropagation()}
   >
     {QUICK_REACTIONS.map((emoji, i) => (
       <button
         key={emoji}
+        type="button"
         onClick={() => onReact(emoji)}
-        className="h-8 w-8 flex items-center justify-center rounded-full hover:bg-muted/50 text-lg transition-transform hover:scale-125 active:scale-150 hover:-translate-y-1"
-        style={{ animation: `reaction-bar-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) ${i * 0.04}s both` }}
+        className="chat-reaction-item chat-reaction-pill chat-btn h-8 w-8 flex items-center justify-center rounded-full text-lg"
+        style={{ animationDelay: `${i * 30}ms` }}
       >
         {emoji}
       </button>
     ))}
-    <button onClick={onMore} className="h-8 w-8 flex items-center justify-center rounded-full hover:bg-muted/50 text-sm" style={{ animation: `reaction-bar-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) ${QUICK_REACTIONS.length * 0.04}s both` }}>
-      <SmilePlus className="h-4 w-4 text-muted-foreground" />
+    <button
+      type="button"
+      onClick={onMore}
+      aria-label="More reactions"
+      className="chat-reaction-item chat-reaction-pill chat-btn h-8 w-8 flex items-center justify-center rounded-full text-muted-foreground"
+      style={{ animationDelay: `${QUICK_REACTIONS.length * 30}ms` }}
+    >
+      <SmilePlus className="h-4 w-4" strokeWidth={1.8} />
     </button>
-    <style>{`
-      @keyframes reaction-bar-pop {
-        0% { transform: scale(0) translateY(8px); opacity: 0; }
-        100% { transform: scale(1) translateY(0); opacity: 1; }
-      }
-    `}</style>
   </div>
 );
 

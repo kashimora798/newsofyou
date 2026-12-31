@@ -302,11 +302,11 @@ export const VoiceNoteRecorder: React.FC<VoiceNoteRecorderProps> = ({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8, scale: 0.97 }}
+      initial={{ opacity: 0, y: 6, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 8, scale: 0.97 }}
-      transition={{ type: "spring", stiffness: 400, damping: 28 }}
-      className="flex items-center gap-3 px-3 py-2.5 glass-chat-input"
+      exit={{ opacity: 0, y: 6, scale: 0.97 }}
+      transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+      className="flex items-center gap-3"
     >
       {/* Cancel button */}
       <motion.button
@@ -367,15 +367,14 @@ interface MicButtonProps {
 }
 
 export const MicButton: React.FC<MicButtonProps> = ({ onClick }) => (
-  <motion.button
-    whileTap={{ scale: 0.88 }}
-    whileHover={{ scale: 1.05 }}
+  <button
+    type="button"
     onClick={onClick}
-    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm shadow-primary/20 transition-all"
+    className="chat-btn chat-send-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
     aria-label="Record voice note"
   >
-    <Mic className="h-[18px] w-[18px]" />
-  </motion.button>
+    <Mic className="h-[18px] w-[18px]" strokeWidth={1.9} />
+  </button>
 );
 
 export default VoiceNoteRecorder;

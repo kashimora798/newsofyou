@@ -1,8 +1,20 @@
-import React from "react";
-import { X, FileText, Download, CornerDownRight, Play } from "lucide-react";
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  X,
+  FileText,
+  Download,
+  CornerDownRight,
+  Play,
+  BookOpen,
+  Bookmark,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { formatFullDate } from "@/lib/dateUtils";
 import { formatMessageContent } from "@/lib/formatMessage";
+import { dayKeyOf } from "@/lib/journal";
 import LinkPreview from "./LinkPreview";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -16,81 +28,109 @@ interface SearchResultModalProps {
   onClose: () => void;
   onJumpToMessage: (id: string) => void;
   onOpenMedia: (src: string, type: "image" | "video") => void;
+  onBookmark?: (message: Tables<"messages">) => void;
 }
 
+const LONG_CHAR_THRESHOLD = 260;
+
 const SearchResultModal: React.FC<SearchResultModalProps> = ({
-  message, isOwn, partnerName, partnerAvatar, currentUserName, currentUserAvatar,
-  onClose, onJumpToMessage, onOpenMedia,
+  message,
+  isOwn,
+  partnerName,
+  partnerAvatar,
+  currentUserName,
+  currentUserAvatar,
+  onClose,
+  onJumpToMessage,
+  onOpenMedia,
+  onBookmark,
 }) => {
-  const m = message as any;
+  const navigate = useNavigate();
+  const m = message as Record<string, unknown>;
+  const content = message.content ?? "";
+  const isLong = content.length > LONG_CHAR_THRESHOLD || content.split("\n").length > 6;
+  const [expanded, setExpanded] = useState(!isLong);
+
   const name = isOwn ? (currentUserName ?? "You") : (message.username ?? partnerName ?? "Partner");
   const avatar = isOwn ? currentUserAvatar : partnerAvatar;
   const hasLink = message.link_preview_active && (message.link_title || message.link_description);
+  const dayKey = message.created_at ? dayKeyOf(message.created_at) : null;
+
+  const openDayInDiary = () => {
+    if (!dayKey) return;
+    onClose();
+    navigate(`/journal?d=${dayKey}`);
+  };
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center"
-      style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Nunito', sans-serif" }}
+      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search result message"
     >
-      {/* Dimmed + blurred backdrop */}
-      <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-[2px] animate-apple-backdrop"
-        onClick={onClose}
-      />
+      {/* Clean solid dim scrim (no glassmorphism) */}
+      <div className="chat-backdrop-in fixed inset-0 bg-black/45" onClick={onClose} />
 
-      {/* Sheet (mobile) / modal (desktop) */}
-      <div
-        className="relative w-full sm:max-w-md max-h-[85vh] flex flex-col bg-card rounded-t-[28px] sm:rounded-[24px] overflow-hidden ring-1 ring-border/50 shadow-[0_12px_40px_rgba(0,0,0,0.18)] animate-apple-sheet sm:animate-apple-modal"
-      >
-        {/* Grabber (mobile only) */}
-        <div className="sm:hidden flex justify-center pt-2.5 pb-1">
-          <div className="h-1.5 w-9 rounded-full bg-foreground/15" />
-        </div>
-
+      <div className="chat-sheet-up relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-[24px] border border-border bg-card shadow-2xl sm:max-w-md sm:rounded-[22px]">
         {/* Header */}
-        <div className="flex items-center gap-3 px-5 pt-3 pb-3 border-b border-border/50">
-          <Avatar className="h-10 w-10">
+        <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3.5 sm:px-5">
+          <Avatar className="h-10 w-10 border border-border">
             <AvatarImage src={avatar ?? ""} alt={name} />
-            <AvatarFallback className="bg-primary/10 text-primary text-sm font-semibold">
+            <AvatarFallback className="bg-secondary text-sm font-semibold text-foreground">
               {name.charAt(0)}
             </AvatarFallback>
           </Avatar>
-          <div className="flex-1 min-w-0">
-            <p className="text-[15px] font-semibold text-foreground truncate leading-tight">{name}</p>
-            <p className="text-[12px] text-muted-foreground truncate">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-semibold leading-tight text-foreground">{name}</p>
+            <p className="mt-0.5 truncate text-[12px] text-muted-foreground tabular-nums">
               {formatFullDate(message.created_at ?? "")}
             </p>
           </div>
+          {onBookmark && (
+            <button
+              type="button"
+              onClick={() => onBookmark(message)}
+              aria-label="Save message"
+              title="Save message"
+              className="chat-btn chat-btn-hover flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground"
+            >
+              <Bookmark className="h-4 w-4" strokeWidth={1.85} />
+            </button>
+          )}
           <button
+            type="button"
             onClick={onClose}
-            className="h-8 w-8 flex items-center justify-center rounded-full bg-muted/70 hover:bg-muted text-muted-foreground tappable"
+            aria-label="Close"
+            className="chat-btn chat-btn-hover flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground"
           >
-            <X className="h-[18px] w-[18px]" />
+            <X className="h-[18px] w-[18px]" strokeWidth={1.9} />
           </button>
         </div>
 
-        {/* Body — the complete message */}
-        <div className="flex-1 overflow-y-auto scrollbar-thin px-5 py-4 space-y-3">
+        {/* Body */}
+        <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 scrollbar-thin">
           {/* GIF */}
-          {(m.gif_url || m.message_type === "gif") && m.gif_url && (
-            <img src={m.gif_url} alt="GIF" className="rounded-2xl w-full max-h-[50vh] object-contain bg-muted/30" />
+          {(Boolean(m.gif_url) || m.message_type === "gif") && typeof m.gif_url === "string" && (
+            <img src={m.gif_url} alt="GIF" className="max-h-[46dvh] w-full rounded-2xl bg-secondary object-contain" />
           )}
 
           {/* Sticker */}
-          {(m.sticker_url || m.message_type === "sticker") && m.sticker_url && (
-            <img src={m.sticker_url} alt="sticker" className="w-40 h-auto mx-auto" />
+          {(Boolean(m.sticker_url) || m.message_type === "sticker") && typeof m.sticker_url === "string" && (
+            <img src={m.sticker_url} alt="sticker" className="mx-auto h-auto w-40" />
           )}
 
           {/* Image */}
           {message.image_url && (
             <button
+              type="button"
               onClick={() => onOpenMedia(message.image_url!, "image")}
-              className="block w-full tappable"
+              className="chat-btn block w-full overflow-hidden rounded-2xl bg-secondary"
             >
               <img
                 src={message.image_url}
                 alt="shared"
-                className="rounded-2xl w-full max-h-[50vh] object-contain bg-muted/30"
+                className="max-h-[46dvh] w-full object-contain"
               />
             </button>
           )}
@@ -98,54 +138,83 @@ const SearchResultModal: React.FC<SearchResultModalProps> = ({
           {/* Video */}
           {message.video && message.vidUrl && (
             <button
+              type="button"
               onClick={() => onOpenMedia(message.vidUrl!, "video")}
-              className="relative block w-full rounded-2xl overflow-hidden cursor-pointer hover:opacity-90 transition-opacity bg-black/10 group/vid"
+              className="group/vid relative block w-full overflow-hidden rounded-2xl bg-black"
             >
-              <video 
-                src={message.vidUrl} 
-                className="rounded-2xl w-full max-h-[50vh] object-contain bg-black block" 
-                preload="metadata" 
-                playsInline 
-                muted 
+              <video
+                src={message.vidUrl}
+                className="block max-h-[46dvh] w-full object-contain"
+                preload="metadata"
+                playsInline
+                muted
               />
-              <div className="absolute inset-0 flex items-center justify-center bg-black/30 transition-colors group-hover/vid:bg-black/40">
-                <div className="h-12 w-12 rounded-full bg-white/90 shadow-md flex items-center justify-center text-black hover:scale-105 transition-transform">
-                  <Play className="h-6 w-6 fill-current ml-0.5" />
+              <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-black shadow-md">
+                  <Play className="ml-0.5 h-6 w-6 fill-current" />
                 </div>
               </div>
             </button>
           )}
 
           {/* File */}
-          {m.file_url && m.message_type !== "audio" && (
+          {typeof m.file_url === "string" && m.message_type !== "audio" && m.message_type !== "voice_note" && (
             <a
               href={m.file_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-3 p-3 rounded-2xl bg-muted/50 ring-1 ring-border/40 tappable"
+              className="chat-btn chat-btn-hover flex items-center gap-3 rounded-2xl border border-border bg-secondary/70 p-3"
             >
-              <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                <FileText className="h-5 w-5 text-primary" />
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <FileText className="h-5 w-5" />
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">{m.file_name ?? "File"}</p>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14px] font-medium text-foreground">
+                  {typeof m.file_name === "string" ? m.file_name : "File"}
+                </p>
                 <p className="text-[12px] text-muted-foreground">Tap to open</p>
               </div>
-              <Download className="h-4 w-4 text-muted-foreground shrink-0" />
+              <Download className="h-4 w-4 shrink-0 text-muted-foreground" />
             </a>
           )}
 
-          {/* Audio */}
-          {m.message_type === "audio" && m.file_url && (
+          {/* Audio / Voice note */}
+          {(m.message_type === "audio" || m.message_type === "voice_note") && typeof m.file_url === "string" && (
             <audio controls className="w-full" preload="metadata">
-              <source src={m.file_url} type={m.file_type ?? "audio/mpeg"} />
+              <source src={m.file_url} type={typeof m.file_type === "string" ? m.file_type : "audio/mpeg"} />
             </audio>
           )}
 
-          {/* Full text — no truncation */}
-          {message.content && (
-            <div className="text-[16px] leading-relaxed text-foreground whitespace-pre-wrap break-words">
-              {formatMessageContent(message.content)}
+          {/* Message text / caption with explicit Complete Message toggle */}
+          {content && (
+            <div>
+              <div
+                className={`whitespace-pre-wrap break-words text-[15.5px] leading-relaxed text-foreground ${
+                  !expanded ? "line-clamp-6" : ""
+                }`}
+              >
+                {formatMessageContent(content)}
+              </div>
+
+              {isLong && (
+                <button
+                  type="button"
+                  onClick={() => setExpanded((v) => !v)}
+                  className="chat-btn mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[12.5px] font-semibold text-foreground"
+                >
+                  {expanded ? (
+                    <>
+                      <ChevronUp className="h-4 w-4" strokeWidth={2} />
+                      Show less
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="h-4 w-4" strokeWidth={2} />
+                      See complete message
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           )}
 
@@ -159,18 +228,29 @@ const SearchResultModal: React.FC<SearchResultModalProps> = ({
             />
           )}
 
-          {!message.content && !message.image_url && !m.gif_url && !m.sticker_url && !m.file_url && !message.vidUrl && (
-            <p className="text-sm text-muted-foreground italic">No text content</p>
+          {!content && !message.image_url && !m.gif_url && !m.sticker_url && !m.file_url && !message.vidUrl && (
+            <p className="text-[14px] italic text-muted-foreground">No text content</p>
           )}
         </div>
 
-        {/* Footer action */}
-        <div className="px-5 py-3 border-t border-border/50 safe-area-bottom">
+        {/* Footer actions: Open day in diary + Jump to message */}
+        <div className="chat-safe-bottom grid shrink-0 grid-cols-1 gap-2 border-t border-border px-4 pt-3 sm:grid-cols-2 sm:px-5">
+          {dayKey && (
+            <button
+              type="button"
+              onClick={openDayInDiary}
+              className="chat-btn flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-3 text-[13.5px] font-semibold text-foreground"
+            >
+              <BookOpen className="h-[17px] w-[17px]" strokeWidth={1.85} />
+              View day in diary
+            </button>
+          )}
           <button
+            type="button"
             onClick={() => onJumpToMessage(message.id)}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-[14px] bg-primary text-primary-foreground text-[15px] font-semibold tappable"
+            className="chat-btn flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-[13.5px] font-semibold text-primary-foreground"
           >
-            <CornerDownRight className="h-[18px] w-[18px]" />
+            <CornerDownRight className="h-[17px] w-[17px]" strokeWidth={1.9} />
             Jump to message
           </button>
         </div>

@@ -10,7 +10,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { storageClient } from "@/integrations/supabase/storageClient";
-import { compressImage, type ImagePreset } from "@/lib/mediaCompression";
+import { compressImage, isLikelyImageFile, type ImagePreset } from "@/lib/mediaCompression";
 
 /** Buckets that exist on the storage project (see supabase/storage-project/setup.sql). */
 export type MediaBucket = "chat-images" | "documents";
@@ -47,7 +47,7 @@ export async function uploadMedia(
   let body: File | Blob = input;
   let finalPath = path;
 
-  if (options.image && input.type.startsWith("image/")) {
+  if (options.image && isLikelyImageFile(input)) {
     body = await compressImage(input, options.image);
     if (body !== input) {
       finalPath = swapExt(path, body.type === "image/webp" ? "webp" : "jpg");

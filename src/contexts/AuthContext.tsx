@@ -152,19 +152,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     const currentUserId = session?.user?.id;
+    // Clear React auth state immediately so the UI reacts with zero lag.
+    setSession(null);
+
+    // Fire-and-forget offline presence update (never block logout on the network).
     if (currentUserId) {
-      try {
-        await (supabase.rpc as any)("update_user_status", {
+      void Promise.resolve(
+        (supabase.rpc as any)("update_user_status", {
           p_user_id: currentUserId,
           p_is_online: false,
           p_last_seen: new Date().toISOString(),
           p_activity_state: "offline",
-        });
-      } catch (err) {
-        console.warn("Failed to set user offline before signing out:", err);
-      }
+        }),
+      ).catch(() => {
+        /* ignore offline status error during fast logout */
+      });
     }
-    await supabase.auth.signOut();
+
+    // Clear local session immediately; don't hang waiting on remote revocation.
+    try {
+      for (const k of Object.keys(localStorage)) {
+        if (k.startsWith("sb-") && k.endsWith("-auth-token")) {
+          localStorage.removeItem(k);
+        }
+      }
+    } catch {
+      /* ignore storage access errors */
+    }
+    try {
+      await Promise.race([
+        supabase.auth.signOut({ scope: "local" }),
+        new Promise((resolve) => setTimeout(resolve, 120)),
+      ]);
+    } catch {
+      /* already cleared locally */
+    }
   };
 
   return (

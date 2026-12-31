@@ -17,14 +17,14 @@ export interface ImagePreset {
 }
 
 export const IMAGE_PRESETS = {
-  /** Photos sent in chat. */
-  chat: { maxDim: 1600, quality: 0.7 },
+  /** Photos sent in chat (0.78 keeps fine detail & text screenshots crisp while shrinking ~80–90%). */
+  chat: { maxDim: 1600, quality: 0.78 },
   /** Profile pictures. */
-  avatar: { maxDim: 512, quality: 0.8 },
+  avatar: { maxDim: 512, quality: 0.82 },
   /** Stickers / touch-reaction art (keeps transparency). */
-  sticker: { maxDim: 512, quality: 0.8 },
+  sticker: { maxDim: 512, quality: 0.82 },
   /** Chat wallpapers. */
-  wallpaper: { maxDim: 1920, quality: 0.65 },
+  wallpaper: { maxDim: 1920, quality: 0.75 },
 } satisfies Record<string, ImagePreset>;
 
 /** Files under this size aren't worth re-encoding. */
@@ -32,6 +32,17 @@ const MIN_BYTES_TO_COMPRESS = 40 * 1024;
 
 /** Formats we never touch: animated (GIF) or vector (SVG). */
 const SKIP_TYPES = new Set(["image/gif", "image/svg+xml"]);
+const RASTER_EXT_RE = /\.(jpe?g|png|webp|avif|bmp|tiff?|heic|heif)$/i;
+
+/** Detects raster images even when a browser leaves `file.type` empty. */
+export function isLikelyImageFile(file: File | Blob): boolean {
+  const type = (file.type || "").toLowerCase();
+  if (type.startsWith("image/")) return !SKIP_TYPES.has(type);
+  if ("name" in file && typeof (file as File).name === "string") {
+    return RASTER_EXT_RE.test((file as File).name);
+  }
+  return false;
+}
 
 async function decode(file: Blob): Promise<{ source: CanvasImageSource; width: number; height: number; close: () => void }> {
   if (typeof createImageBitmap === "function") {
@@ -70,8 +81,8 @@ function swapExtension(name: string, ext: string): string {
  */
 export async function compressImage(file: File | Blob, preset: ImagePreset = IMAGE_PRESETS.chat): Promise<File | Blob> {
   try {
-    const type = file.type || "";
-    if (!type.startsWith("image/") || SKIP_TYPES.has(type)) return file;
+    const type = (file.type || "").toLowerCase();
+    if (!isLikelyImageFile(file)) return file;
     if (file.size < MIN_BYTES_TO_COMPRESS) return file;
 
     const { source, width, height, close } = await decode(file);

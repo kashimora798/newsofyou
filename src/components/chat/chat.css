@@ -1,0 +1,394 @@
+/* Chat section — fluid motion, micro-interactions, gestures & mobile responsiveness */
+
+.chat-shell {
+  --chat-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --chat-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  height: 100dvh;
+  height: var(--chat-vh, 100dvh);
+  overscroll-behavior: none;
+  overflow: hidden;
+}
+
+.chat-header-bar {
+  padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+  padding-left: max(0.5rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.5rem, env(safe-area-inset-right, 0px));
+  padding-bottom: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .chat-header-bar {
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  }
+}
+
+.chat-composer-bar {
+  padding-top: 0.5rem;
+  padding-left: max(0.5rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.5rem, env(safe-area-inset-right, 0px));
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 640px) {
+  .chat-composer-bar {
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.chat-scroll-pane {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-left: max(0.625rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.625rem, env(safe-area-inset-right, 0px));
+  overflow-x: hidden;
+}
+
+@media (min-width: 640px) {
+  .chat-scroll-pane {
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  }
+}
+
+/* Smooth horizontal carousels without scrollbar chrome */
+.chat-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.chat-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Skip offscreen message layout/paint for silky long-thread scrolling */
+.chat-row {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 58px;
+}
+
+.chat-btn {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 140ms var(--chat-ease-out),
+    background-color 150ms var(--chat-ease-out),
+    border-color 150ms var(--chat-ease-out),
+    color 150ms var(--chat-ease-out),
+    opacity 150ms var(--chat-ease-out);
+}
+
+.chat-btn:active {
+  transform: scale(0.92);
+}
+
+.chat-btn:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+.chat-tile-btn {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 150ms var(--chat-ease-out),
+    background-color 150ms var(--chat-ease-out);
+}
+
+.chat-tile-btn:active {
+  transform: scale(0.93);
+}
+
+.chat-tile-btn:active .chat-tile-circle {
+  transform: scale(0.94);
+}
+
+.chat-tile-circle {
+  transition:
+    transform 170ms var(--chat-ease-out),
+    background-color 170ms var(--chat-ease-out),
+    color 170ms var(--chat-ease-out);
+}
+
+.chat-plus-icon {
+  transition: transform 220ms var(--chat-ease-out);
+}
+
+.chat-plus-icon-open {
+  transform: rotate(45deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .chat-btn-hover:hover {
+    background-color: hsl(var(--muted) / 0.78);
+    color: hsl(var(--foreground));
+  }
+
+  .chat-tile-btn:hover .chat-tile-circle {
+    transform: translateY(-2px) scale(1.05);
+  }
+
+  .chat-send-btn:hover {
+    transform: scale(1.04);
+  }
+
+  .chat-row:hover .chat-row-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .chat-reaction-pill:hover {
+    transform: translateY(-3px) scale(1.22);
+    background-color: hsl(var(--muted) / 0.72);
+  }
+}
+
+.chat-row-actions {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms var(--chat-ease-out);
+}
+
+.chat-reaction-pill {
+  transition:
+    transform 160ms var(--chat-ease-out),
+    background-color 140ms var(--chat-ease-out);
+}
+
+.chat-reaction-pill:active {
+  transform: scale(1.28);
+}
+
+/* Living presence ring on online avatar dot */
+@keyframes chat-online-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  70%, 100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+.chat-online-halo {
+  animation: chat-online-pulse 2.4s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+
+/* Panel & tray entrance */
+@keyframes chat-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.chat-panel-in {
+  animation: chat-panel-in 210ms var(--chat-ease-out) both;
+}
+
+/* iOS mobile bottom sheet entrance */
+@keyframes chat-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.chat-sheet-up {
+  animation: chat-sheet-up 240ms var(--chat-ease-sheet) both;
+}
+
+@keyframes chat-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.chat-backdrop-in {
+  animation: chat-backdrop-in 180ms var(--chat-ease-out) both;
+}
+
+/* Popover entrance (menus, dropdowns, reactions) */
+@keyframes chat-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.chat-pop-in {
+  animation: chat-pop-in 180ms var(--chat-ease-out) both;
+}
+
+@keyframes chat-reaction-item {
+  from {
+    opacity: 0;
+    transform: scale(0.84) translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.chat-reaction-item {
+  animation: chat-reaction-item 200ms var(--chat-ease-out) both;
+}
+
+/* Double-tap tactile heart feedback on the bubble itself */
+@keyframes chat-bubble-pulse {
+  0% { transform: scale(1); }
+  30% { transform: scale(0.96); }
+  65% { transform: scale(1.025); }
+  100% { transform: scale(1); }
+}
+
+.chat-bubble-pulse {
+  animation: chat-bubble-pulse 260ms var(--chat-ease-out);
+}
+
+/* Live badge arrival */
+@keyframes chat-badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.chat-badge-in {
+  animation: chat-badge-in 180ms var(--chat-ease-out) both;
+}
+
+/* Typing dots & recording waveform */
+@keyframes chat-typing-dot {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.chat-typing-dot {
+  animation: chat-typing-dot 1.15s ease-in-out infinite;
+}
+
+@keyframes chat-rec-bar {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.chat-rec-bar {
+  animation: chat-rec-bar 0.72s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes chat-scroll-btn-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.chat-scroll-btn-in {
+  animation: chat-scroll-btn-in 190ms var(--chat-ease-out) both;
+}
+
+.chat-msg-highlight {
+  border-radius: 20px;
+  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.5);
+  transition: box-shadow 260ms var(--chat-ease-out);
+}
+
+/* Safe-area bottom padding helper for mobile sheets */
+.chat-safe-bottom {
+  padding-bottom: max(0.875rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-online-halo,
+  .chat-typing-dot,
+  .chat-rec-bar,
+  .chat-bubble-pulse {
+    animation: none;
+  }
+
+  .chat-typing-dot,
+  .chat-rec-bar {
+    opacity: 0.7;
+  }
+
+  @keyframes chat-panel-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes chat-sheet-up {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes chat-pop-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes chat-reaction-item {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes chat-scroll-btn-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes chat-badge-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .chat-btn,
+  .chat-tile-btn,
+  .chat-tile-circle,
+  .chat-plus-icon,
+  .chat-reaction-pill {
+    transition-duration: 0.01ms;
+  }
+
+  .chat-btn:active,
+  .chat-tile-btn:active,
+  .chat-reaction-pill:active {
+    transform: none;
+  }
+}

@@ -1,6 +1,5 @@
 import React from "react";
 import { ChevronDown } from "lucide-react";
-import { motion } from "framer-motion";
 
 interface ScrollToBottomProps {
   onClick: () => void;
@@ -8,25 +7,19 @@ interface ScrollToBottomProps {
 }
 
 const ScrollToBottom: React.FC<ScrollToBottomProps> = ({ onClick, unreadCount }) => (
-  <motion.button
-    initial={{ opacity: 0, scale: 0.8, y: 10 }}
-    animate={{ opacity: 1, scale: 1, y: 0 }}
-    exit={{ opacity: 0, scale: 0.8, y: 10 }}
-    whileTap={{ scale: 0.9 }}
+  <button
+    type="button"
     onClick={onClick}
-    className="absolute bottom-20 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full glass shadow-lg hover:bg-muted/60 transition-colors"
+    aria-label="Scroll to latest messages"
+    className="chat-scroll-btn-in chat-btn chat-btn-hover absolute bottom-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-md"
   >
-    {unreadCount && unreadCount > 0 && (
-      <motion.span
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        className="absolute -top-2 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary text-primary-foreground text-[10px] font-bold px-1"
-      >
+    {unreadCount && unreadCount > 0 ? (
+      <span className="absolute -right-1 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground tabular-nums">
         {unreadCount}
-      </motion.span>
-    )}
-    <ChevronDown className="h-5 w-5 text-muted-foreground" />
-  </motion.button>
+      </span>
+    ) : null}
+    <ChevronDown className="h-[18px] w-[18px]" strokeWidth={2} />
+  </button>
 );
 
 export default ScrollToBottom;

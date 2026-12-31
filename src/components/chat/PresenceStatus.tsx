@@ -1,8 +1,7 @@
 import React from "react";
 import { formatLastSeen } from "@/lib/dateUtils";
-import type { Tables } from "@/integrations/supabase/types";
-
 import { Mic } from "lucide-react";
+import type { Tables } from "@/integrations/supabase/types";
 
 interface PresenceStatusProps {
   partner: Tables<"user_status"> | null;
@@ -22,61 +21,61 @@ const STATUS_PRESETS: Record<string, { emoji: string; label: string }> = {
   exercising: { emoji: "🏃", label: "Exercising" },
 };
 
-const PresenceStatus: React.FC<PresenceStatusProps> = ({ partner, partnerTyping, partnerRecording, partnerAwayMessage }) => {
+const PresenceStatus: React.FC<PresenceStatusProps> = ({
+  partner,
+  partnerTyping,
+  partnerRecording,
+  partnerAwayMessage,
+}) => {
   if (partnerAwayMessage) {
-    return <span className="text-xs text-orange-400">{partnerAwayMessage}</span>;
+    return <span className="text-[12px] text-amber-600 dark:text-amber-400">{partnerAwayMessage}</span>;
   }
 
   if (partnerRecording) {
     return (
-      <span className="text-xs text-rose-500 font-medium flex items-center gap-1">
-        <Mic className="h-3 w-3 animate-pulse text-rose-500" />
-        <span className="animate-pulse">recording audio...</span>
+      <span className="inline-flex items-center gap-1 text-[12px] font-medium text-rose-500">
+        <Mic className="h-3 w-3 shrink-0" strokeWidth={2} />
+        <span>Recording audio…</span>
       </span>
     );
   }
 
   if (partnerTyping) {
-    return <span className="text-xs text-primary font-medium">typing...</span>;
+    return <span className="text-[12px] font-medium text-primary">Typing…</span>;
   }
 
   const isOnline = Boolean(partner?.is_online);
-  const rawState = (partner as any)?.activity_state;
+  const rawState = partner?.activity_state;
   const isOffline = !isOnline || rawState === "offline";
 
   if (isOffline) {
+    const label = formatLastSeen(partner?.last_seen ?? null);
     return (
-      <span className="text-xs text-muted-foreground">
-        Last seen {formatLastSeen(partner?.last_seen ?? null)}
+      <span className="text-[12px] text-muted-foreground tabular-nums">
+        {label === "offline" ? "Offline" : `Last seen ${label}`}
       </span>
     );
   }
 
-  const customStatus = (partner as any)?.custom_status;
+  const customStatus = partner?.custom_status;
   if (customStatus && STATUS_PRESETS[customStatus]) {
     const preset = STATUS_PRESETS[customStatus];
     return (
-      <span className="text-xs text-muted-foreground">
-        {preset.emoji} {preset.label}
+      <span className="text-[12px] text-muted-foreground">
+        {preset.label}
       </span>
     );
   }
 
   if (customStatus) {
-    return <span className="text-xs text-muted-foreground">{customStatus}</span>;
+    return <span className="text-[12px] text-muted-foreground">{customStatus}</span>;
   }
 
-  const activityState = rawState ?? "active";
-
-  switch (activityState) {
-    case "active":
-      return <span className="text-xs text-green-500 font-medium">🟢 Active now</span>;
-    case "away":
-    case "idle":
-      return <span className="text-xs text-amber-500 font-medium">🟡 Away</span>;
-    default:
-      return <span className="text-xs text-green-500 font-medium">🟢 Active now</span>;
+  if (rawState === "away" || rawState === "idle") {
+    return <span className="text-[12px] font-medium text-amber-600 dark:text-amber-400">Away</span>;
   }
+
+  return <span className="text-[12px] font-medium text-online">Active now</span>;
 };
 
 export { STATUS_PRESETS };
