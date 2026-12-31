@@ -42,7 +42,7 @@ const NewYearBanner: React.FC = () => {
         <div className="flex-1 min-w-0">
           <p className="text-white font-bold text-sm">New Year Midnight · {parts.targetYear} 🎆</p>
           <p className="text-white/80 text-[11px] mt-0.5 truncate">
-            {parts.celebrating ? "It's midnight — celebrate together!" : "Fireworks, your 2026 Wrapped & a sealed letter await"}
+            {parts.celebrating ? "It's midnight — watch your year in lights!" : "Your 2026, as a movie trailer 🎬"}
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-black/30 backdrop-blur px-2.5 py-1 text-[11px] font-black text-amber-200 tabular-nums">
