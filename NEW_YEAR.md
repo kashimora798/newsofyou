@@ -41,11 +41,33 @@ in the letterbox bar, replay. Photo scenes fetch the couple's latest shared
 photo messages from Supabase (`messages.image_url`, newest 12) and fall back
 to gradient milestone tiles when signed out / no photos yet.
 
+## 📸 365-Day Photo Gallery (`PhotoGallery`)
+Every photo shared during the year, in one screen, below the poster — with
+four switchable views (animated tab pill):
+- **365 Days** — GitHub-style calendar heatmap: all 365 day-cells at once,
+  photo thumbnail on days with photos (badge `+n` for extra photos), faint
+  dot on quiet days, month labels on top
+- **Masonry** — Pinterest columns of every photo with hover date captions
+- **Months** — photos grouped under each month header with counts
+- **Polaroids** — taped scrapbook wall; cards straighten on hover
+
+Tap any photo → **zoom lightbox**: pinch / scroll-wheel / double-tap zoom
+(1–400%), drag to pan when zoomed, swipe or ←/→ to move between photos,
+Esc to close, live % readout. **Performance:** Supabase
+`render/image` thumbnails requested at exact display widths (180px cells /
+300px months / 400px polaroids / 600px masonry / 1400px zoom) with
+`resize=cover`, lazy loading + async decoding, original-URL fallback if a
+transform fails, `content-visibility` on month sections, and no per-item
+entrance animations. Signed-in couples see real `messages.image_url`
+photos for the year (fetched once, newest 2,000 max); signed-out preview
+uses deterministic demo tiles so every view is fully populated.
+
 ## Files
 - `src/pages/NewYear.tsx` — poster page assembly + demo data
 - `src/components/newyear/YearMovie.tsx` — the trailer (all scenes + engine)
 - `src/components/newyear/FireworksCanvas.tsx` — finale fireworks (also used
   by the trailer only now)
+- `src/components/newyear/PhotoGallery.tsx` — 365-day gallery + zoom lightbox
 - `src/lib/newYear.ts` — countdown maths + `deriveTitles` (still used by the
   Home banner and trailer awards; unit-tested in `src/test/newYear.test.ts`)
 - `src/hooks/useNewYearCountdown.ts`, `src/hooks/useWrappedData.ts`

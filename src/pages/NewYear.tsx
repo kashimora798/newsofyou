@@ -5,6 +5,7 @@ import { ArrowLeft, Heart, Play, Clapperboard, Camera, Sparkles, Star } from "lu
 import { useAuth } from "@/contexts/AuthContext";
 import { useWrappedData, type WrappedData } from "@/hooks/useWrappedData";
 import YearMovie from "@/components/newyear/YearMovie";
+import PhotoGallery from "@/components/newyear/PhotoGallery";
 
 /** Gorgeous stand-in so the page (and preview links) works before sign-in. */
 const DEMO_DATA: WrappedData = {
@@ -141,6 +142,19 @@ const NewYearPage: React.FC = () => {
           ))}
         </motion.div>
 
+        <div className="flex justify-center mt-5">
+          <motion.button
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.45 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => document.getElementById("365-gallery")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 px-5 h-11 text-sm font-black text-white shadow-lg shadow-rose-950/50"
+          >
+            <Camera size={16} /> Open 365-Day Gallery 📸
+          </motion.button>
+        </div>
+
         {isDemo && (
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="text-center text-white/45 text-[11px] mt-4">
             Demo preview — sign in and this becomes your real {year} 💌
@@ -158,8 +172,13 @@ const NewYearPage: React.FC = () => {
             <span>🌙 Parallax night sky</span>
             <span>🎆 Fireworks finale</span>
           </div>
-          <p className="flex items-center gap-1.5 text-white/45 text-[11px] mt-3"><Camera size={12} /> Signed-in couples see their <span className="text-amber-200 font-bold">real shared photos</span> in the film.</p>
+          <p className="flex items-center gap-1.5 text-white/45 text-[11px] mt-3"><Camera size={12} /> Signed-in couples see their <span className="text-amber-200 font-bold">real shared photos</span> in the film — and in the gallery below.</p>
         </motion.div>
+      </div>
+
+      {/* ── 365-DAY PHOTO GALLERY ─────────────────────────────────── */}
+      <div id="365-gallery" className="relative z-10 mx-auto w-full max-w-3xl px-4 pb-4 pt-8 scroll-mt-4">
+        <PhotoGallery userId={user?.id ?? null} isDemo={isDemo} year={year} />
       </div>
 
       {/* Footer */}
