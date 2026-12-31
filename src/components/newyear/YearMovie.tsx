@@ -316,7 +316,8 @@ const YearMovie: React.FC<Props> = ({ data, userId, isDemo, onClose }) => {
     return () => { cancelled = true; };
   }, [userId]);
 
-  const year = new Date().getFullYear();
+  const now = new Date();
+  const year = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
   const nextYear = year + 1;
   const monthly = useMemo(() => normalizeMonthly(data.monthly), [data.monthly]);
   const titles = useMemo(

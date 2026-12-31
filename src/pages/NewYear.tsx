@@ -5,6 +5,7 @@ import { ArrowLeft, Play, Camera } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWrappedData, type WrappedData } from "@/hooks/useWrappedData";
 import YearMovie from "@/components/newyear/YearMovie";
+import Journey from "@/components/newyear/Journey";
 import PhotoGallery from "@/components/newyear/PhotoGallery";
 
 /**
@@ -74,6 +75,7 @@ const NewYearPage: React.FC = () => {
   const navigate = useNavigate();
   const { data: realData } = useWrappedData(user?.id ?? "");
   const [movieOpen, setMovieOpen] = useState(false);
+  const [journeyOpen, setJourneyOpen] = useState(true);
 
   const wrapped: WrappedData = useMemo(() => {
     if (user && realData && realData.totalMessages > 0) return realData;
@@ -81,7 +83,9 @@ const NewYearPage: React.FC = () => {
   }, [user, realData]);
   const isDemo = wrapped === DEMO_DATA;
 
-  const year = new Date().getFullYear();
+  const today = new Date();
+  // in January we are still celebrating the year that just ended
+  const year = today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear();
   const mineName = wrapped.mine?.name ?? "You";
   const theirName = wrapped.theirs?.name ?? "Your Love";
   const photoCount = wrapped.photos ?? 0;
@@ -162,6 +166,8 @@ const NewYearPage: React.FC = () => {
           </span>
         </motion.button>
 
+        <button onClick={() => setJourneyOpen(true)} className="mx-auto mt-6 block rounded-full bg-[#D6B25E] px-6 h-11 text-sm font-bold text-stone-900">Walk through the year</button>
+
         {/* stats line */}
         <motion.p
           initial={{ opacity: 0 }}
@@ -222,6 +228,10 @@ const NewYearPage: React.FC = () => {
           <p className="mt-2 text-[10px] font-bold tracking-[0.38em] uppercase text-white/22">Made with love, for the two of you</p>
         </div>
       </div>
+
+      {journeyOpen && (
+        <Journey userId={user?.id ?? null} year={year} onClose={() => setJourneyOpen(false)} onTrailer={() => setMovieOpen(true)} />
+      )}
 
       {/* ── trailer ── */}
       <AnimatePresence>
