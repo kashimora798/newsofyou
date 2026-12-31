@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getStreakCelebratedDate, setStreakCelebratedDate } from "@/hooks/useSecretAchievements";
 import StreakCelebration from "@/components/home/StreakCelebration";
 import { getStreakData, localDateStr } from "@/hooks/useStreakState";
+import { Flame, Trophy } from "lucide-react";
 import { format } from "date-fns";
 
 const StreakCounter: React.FC = () => {
@@ -24,7 +25,6 @@ const StreakCounter: React.FC = () => {
       setTodayCount(data.todayCount);
       setBreakDate(data.streakBrokenOn);
 
-      // Show celebration only once per calendar day, not every session
       if (data.currentStreak > 0) {
         const todayStr = localDateStr();
         const lastCelebratedDate = await getStreakCelebratedDate(user.id);
@@ -33,7 +33,7 @@ const StreakCounter: React.FC = () => {
           await setStreakCelebratedDate(user.id, todayStr);
         }
       }
-    } catch (e) {
+    } catch {
       // Never crash Home for a streak error
     }
 
@@ -42,14 +42,13 @@ const StreakCounter: React.FC = () => {
 
   useEffect(() => {
     if (!user?.id) return;
-    // Defer by 1.5s so it doesn't block Home's initial paint
-    const initialTimer = setTimeout(calculate, 1500);
-    const interval = setInterval(calculate, 300000); // refresh every 5 min
+    const initialTimer = setTimeout(calculate, 900);
+    const interval = setInterval(calculate, 300000);
     return () => {
       clearTimeout(initialTimer);
       clearInterval(interval);
     };
-  }, [calculate]);
+  }, [calculate, user?.id]);
 
   if (loading) return null;
 
@@ -57,45 +56,58 @@ const StreakCounter: React.FC = () => {
 
   return (
     <>
-      <div className="glass rounded-2xl p-4">
-        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-          Daily Streak
-        </h3>
+      <div className="home-card p-4 sm:p-5">
+        <div className="mb-3.5 flex items-center justify-between gap-2">
+          <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+            Daily streak
+          </h3>
+          <span
+            className={`text-[12px] font-medium tabular-nums ${
+              hasMessages ? "text-online" : "text-muted-foreground"
+            }`}
+          >
+            {todayCount} {todayCount === 1 ? "msg" : "msgs"} today
+          </span>
+        </div>
 
-        <div className="grid grid-cols-2 gap-3 mb-4">
-          <div className="text-center p-3 glass-subtle rounded-xl">
-            <p className="text-2xl font-bold text-primary">
-              {currentStreak > 0 ? `🔥 ${currentStreak}` : "0"}
+        <div className="grid grid-cols-2 divide-x divide-border/70">
+          <div className="pr-4">
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <Flame className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} />
+              <span className="text-[12px]">Current</span>
+            </div>
+            <p className="mt-1 text-[28px] font-semibold leading-none tracking-[-0.03em] text-foreground tabular-nums">
+              {currentStreak}
+              <span className="ml-1 text-[13px] font-normal text-muted-foreground">
+                {currentStreak === 1 ? "day" : "days"}
+              </span>
             </p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">Current Streak</p>
           </div>
-          <div className="text-center p-3 glass-subtle rounded-xl">
-            <p className="text-2xl font-bold text-foreground">🏆 {longestStreak}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">Longest Streak</p>
+
+          <div className="pl-4">
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <Trophy className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span className="text-[12px]">Longest</span>
+            </div>
+            <p className="mt-1 text-[28px] font-semibold leading-none tracking-[-0.03em] text-foreground tabular-nums">
+              {longestStreak}
+              <span className="ml-1 text-[13px] font-normal text-muted-foreground">
+                {longestStreak === 1 ? "day" : "days"}
+              </span>
+            </p>
           </div>
         </div>
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Today</span>
-            <span className={`text-xs font-bold ${hasMessages ? "text-green-500" : "text-muted-foreground"}`}>
-              {todayCount} msgs {hasMessages && "✅"}
-            </span>
-          </div>
-
-          <p className="text-[10px] text-center text-muted-foreground">
-            {hasMessages
-              ? `🎉 Streak active! ${currentStreak} day${currentStreak !== 1 ? "s" : ""} and counting!`
-              : "💬 Send a message to keep the streak alive!"
-            }
-          </p>
-
+        <p className="mt-3.5 border-t border-border/70 pt-3 text-[12.5px] text-muted-foreground">
+          {hasMessages
+            ? `Active — ${currentStreak} day${currentStreak === 1 ? "" : "s"} and counting.`
+            : "Send a message today to keep the streak going."}
           {breakDate && (
-            <p className="text-[10px] text-center text-destructive/70 mt-1">
-              📅 No messages on {format(new Date(breakDate + "T00:00:00"), "MMM d, yyyy")} — streak broke here
-            </p>
+            <span className="mt-1 block text-destructive/80">
+              Last pause on {format(new Date(`${breakDate}T00:00:00`), "MMM d, yyyy")}.
+            </span>
           )}
-        </div>
+        </p>
       </div>
 
       {showCelebration && (

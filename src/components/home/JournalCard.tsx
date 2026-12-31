@@ -1,49 +1,53 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import { ChevronRight } from "lucide-react";
 
-/** Dashboard entry for the auto-generated chat journal (e-book). */
+/** Dashboard entry for the auto-generated chat journal. */
 const JournalCard: React.FC = () => {
   const navigate = useNavigate();
+
   return (
-    <motion.button
+    <button
       type="button"
       onClick={() => navigate("/journal")}
-      whileHover={{ y: -2 }}
-      whileTap={{ scale: 0.98 }}
-      className="group relative w-full overflow-hidden rounded-3xl p-4 text-left"
-      style={{
-        background: "linear-gradient(135deg, hsl(350 70% 60% / 0.14) 0%, hsl(35 90% 60% / 0.16) 100%)",
-        border: "1px solid hsl(350 60% 55% / 0.2)",
-        boxShadow: "0 8px 28px -14px hsl(350 60% 40% / 0.4)",
-      }}
+      className="home-card home-interactive home-journal w-full p-4 sm:p-5 text-left"
     >
       <div className="flex items-center gap-4">
-        {/* mini book that opens a crack on hover */}
-        <div className="relative h-[68px] w-[54px] shrink-0" style={{ perspective: 300 }}>
-          <div className="absolute inset-0 rounded-sm bg-[#fffdf8] shadow" style={{ transform: "translateX(3px)" }}>
-            <div className="mx-1.5 mt-2 space-y-1">
-              {[0, 1, 2, 3, 4].map((i) => (<div key={i} className="h-px bg-rose-300/70" style={{ width: `${70 - i * 8}%` }} />))}
+        {/* Compact cloth-bound book thumbnail */}
+        <div className="relative h-[68px] w-[50px] shrink-0" style={{ perspective: 320 }} aria-hidden="true">
+          <div
+            className="absolute inset-0 rounded-r-[4px] rounded-l-[2px] bg-[#FBF7EF] border border-[#E2D9C8]"
+            style={{ transform: "translateX(3px)" }}
+          >
+            <div className="mx-1.5 mt-2.5 space-y-1.5">
+              <div className="h-px w-[78%] bg-[#C9BCA6]" />
+              <div className="h-px w-[64%] bg-[#C9BCA6]" />
+              <div className="h-px w-[72%] bg-[#C9BCA6]" />
+              <div className="h-px w-[52%] bg-[#C9BCA6]" />
             </div>
           </div>
-          <div
-            className="absolute inset-0 origin-left rounded-r-md rounded-l-[2px] transition-transform duration-500 group-hover:[transform:rotateY(-28deg)]"
-            style={{ background: "linear-gradient(135deg, #8d3d52, #561f33)", boxShadow: "3px 4px 10px rgba(60,20,30,.4)" }}
-          >
-            <div className="absolute inset-1 left-2 rounded border border-dashed border-amber-200/40" />
-            <span className="absolute inset-0 flex items-center justify-center text-lg">💌</span>
+          <div className="home-book-cover absolute inset-0 rounded-r-[5px] rounded-l-[2px] bg-[#5E2433] border border-[#491B27]">
+            <div className="absolute inset-y-0 left-[5px] w-px bg-white/15" />
+            <div className="absolute inset-[6px] left-[9px] rounded-[2px] border border-[#E7D4B5]/40" />
+            <div className="absolute inset-x-[15px] top-1/2 -translate-y-1/2 space-y-1.5">
+              <div className="h-px w-full bg-[#E7D4B5]/55" />
+              <div className="mx-auto h-px w-[60%] bg-[#E7D4B5]/40" />
+            </div>
           </div>
         </div>
+
         <div className="min-w-0 flex-1">
-          <p className="font-heading text-[15px] font-bold text-foreground">Our Journal</p>
-          <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
-            Your chats, written as a scrapbook — photos, voice notes &amp; all. Browse by month.
+          <h3 className="text-[15.5px] font-semibold tracking-[-0.015em] text-foreground">
+            Our Journal
+          </h3>
+          <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
+            Conversations gathered by month with photos and voice notes.
           </p>
         </div>
-        <ChevronRight className="h-5 w-5 shrink-0 text-rose-500/60 transition-all group-hover:translate-x-0.5 group-hover:text-rose-500" />
+
+        <ChevronRight className="home-hero-chevron h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} />
       </div>
-    </motion.button>
+    </button>
   );
 };
 

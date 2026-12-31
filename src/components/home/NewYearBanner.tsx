@@ -1,14 +1,12 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import { Sparkles, ChevronRight } from "lucide-react";
 import { useNewYearCountdown } from "@/hooks/useNewYearCountdown";
 import { isNewYearSeason, compactCountdown } from "@/lib/newYear";
 
 /**
- * Clean mobile-first New Year banner on Home (Dec 20 – Jan 7).
- * One focused Surprise button launches the full experience; tapping the row
- * opens the New Year lobby and full photo archive.
+ * Seasonal New Year invitation card (Dec 20 – Jan 7).
+ * Deliberate midnight surface echoing the cinema experience at /new-year.
  */
 const NewYearBanner: React.FC = () => {
   const navigate = useNavigate();
@@ -18,41 +16,36 @@ const NewYearBanner: React.FC = () => {
   if (!isNewYearSeason(now)) return null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
-      className="w-full rounded-2xl border border-white/10 bg-[#0E0E12] px-4 py-3.5 text-left"
-    >
+    <div className="w-full rounded-2xl bg-[#111014] px-4 py-3.5 sm:px-5 sm:py-4 text-[#FAFAFA]">
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={() => navigate("/new-year")}
-          className="flex flex-1 min-w-0 items-center gap-3 text-left touch-manipulation select-none active:opacity-80 transition-opacity"
+          className="home-btn-press flex min-w-0 flex-1 items-center gap-3 text-left rounded-xl"
         >
-          <div className="h-10 w-10 rounded-xl bg-white/[0.08] flex items-center justify-center shrink-0">
-            <Sparkles className="h-4.5 w-4.5 text-[#FAFAFA]" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10">
+            <Sparkles className="h-[18px] w-[18px] text-[#FAFAFA]" strokeWidth={1.75} />
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-[14px] font-semibold tracking-[-0.01em] text-[#FAFAFA] truncate">
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold tracking-[-0.015em] text-[#FAFAFA] truncate">
               New Year · {parts.targetYear}
             </p>
-            <p className="text-[12px] text-zinc-400 tabular-nums mt-0.5 truncate">
+            <p className="mt-0.5 text-[12.5px] text-zinc-400 tabular-nums truncate">
               {compactCountdown(parts)}
             </p>
           </div>
-          <ChevronRight className="h-4 w-4 text-zinc-500 shrink-0" />
+          <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" strokeWidth={1.75} />
         </button>
 
         <button
           type="button"
           onClick={() => navigate("/new-year?film=1")}
-          className="shrink-0 h-10 px-4 rounded-full bg-[#FAFAFA] text-[#09090B] text-[13px] font-semibold touch-manipulation select-none transition-transform duration-150 ease-out active:scale-[0.96]"
+          className="home-btn-press h-10 shrink-0 rounded-full bg-[#FAFAFA] px-4 text-[13px] font-semibold text-[#111014]"
         >
           Surprise
         </button>
       </div>
-    </motion.div>
+    </div>
   );
 };
 

@@ -117,8 +117,9 @@ const NewYearPage: React.FC = () => {
   const today = new Date();
   const year = today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear();
   const nextYear = year + 1;
-  const mineName = cleanDisplayName(wrapped.mine?.name, "Kratagya");
-  const theirName = cleanDisplayName(wrapped.theirs?.name, "Anshika");
+  // Always Kratagya & Anshika (never DB pet-names like "baby")
+  const mineName = "Kratagya";
+  const theirName = "Anshika";
 
   const scrollToPhotos = () =>
     document.getElementById("photos")?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });

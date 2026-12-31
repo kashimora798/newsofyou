@@ -1,16 +1,14 @@
-/* Journey fonts are loaded via <link> in index.html to avoid PostCSS @import ordering warnings. */
+/* 2026 Walk — Six distinct jewel-toned rooms, mobile-first craft.
+ * Fonts are loaded via <link> in index.html.
+ */
 
 .jy {
-  --jy-obsidian: #0a0807;
-  --jy-ivory: #f4ede0;
-  --jy-ivory-dim: rgba(244, 237, 224, 0.68);
-  --jy-ivory-soft: rgba(244, 237, 224, 0.42);
-  --jy-gold: #d4af63;
-  --jy-gold-soft: rgba(212, 175, 99, 0.28);
-  --jy-rose: #c98686;
-  --jy-ink: #332721;
-  --jy-paper: #f6efe2;
-  --jy-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --jy-ivory: #f7f2ea;
+  --jy-ivory-dim: rgba(247, 242, 234, 0.72);
+  --jy-ivory-soft: rgba(247, 242, 234, 0.48);
+  --jy-accent: #e5b869;
+  --jy-accent-ink: #17120c;
+  --jy-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --jy-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --jy-hindi: 'Tiro Devanagari Hindi', 'Rozha One', serif;
   --jy-hand: 'Caveat', 'MyHandwriting', cursive;
@@ -20,11 +18,12 @@
   inset: 0;
   z-index: 100;
   overflow: hidden;
-  background: var(--jy-obsidian);
+  background: #090b14;
   color: var(--jy-ivory);
   font-family: var(--jy-sans);
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
 }
 
 .jy *,
@@ -33,35 +32,50 @@
   box-sizing: border-box;
 }
 
+.jy button {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .jy button:focus-visible {
-  outline: 2px solid var(--jy-gold);
+  outline: 2px solid var(--jy-accent);
   outline-offset: 2px;
 }
 
-.jy-serif {
-  font-family: var(--jy-serif);
-}
+/* Per-room precise accent tokens (zero muddy uniform sepia) */
+.jy[data-room="welcome"] { --jy-accent: #d97885; --jy-accent-ink: #1b0a0e; }
+.jy[data-room="wall"]    { --jy-accent: #dfbc74; --jy-accent-ink: #19130a; }
+.jy[data-room="cinema"]  { --jy-accent: #d96b7c; --jy-accent-ink: #1b080c; }
+.jy[data-room="polaroid"]{ --jy-accent: #f0be73; --jy-accent-ink: #1a1208; }
+.jy[data-room="diary"]   { --jy-accent: #6ec4a7; --jy-accent-ink: #071913; }
+.jy[data-room="wish"]    { --jy-accent: #f2be6b; --jy-accent-ink: #1b1207; }
 
-.jy-hindi {
-  font-family: var(--jy-hindi);
-}
+.jy-serif { font-family: var(--jy-serif); }
+.jy-hindi { font-family: var(--jy-hindi); }
+.jy-hand  { font-family: var(--jy-hand); }
 
-.jy-hand {
-  font-family: var(--jy-hand);
-}
-
-/* Subtle 35mm film grain over the whole journey */
-.jy-grain {
+/* ── Top glass chrome ── */
+.jy-topbar {
   position: fixed;
-  inset: 0;
-  z-index: 15;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: max(env(safe-area-inset-top, 0px), 12px) 14px 10px;
   pointer-events: none;
-  opacity: 0.048;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='0.85'/%3E%3C/svg%3E");
 }
 
-/* Frosted glass controls (Apple HIG material) */
+@media (min-width: 640px) {
+  .jy-topbar {
+    padding: max(env(safe-area-inset-top, 0px), 16px) 22px 12px;
+  }
+}
+
 .jy-glass-btn {
   width: 40px;
   height: 40px;
@@ -69,48 +83,42 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: rgba(244, 237, 224, 0.88);
-  background: rgba(16, 12, 10, 0.52);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 0.5px solid rgba(244, 237, 224, 0.16);
-  transition: transform 0.18s var(--jy-ease), background 0.18s var(--jy-ease), border-color 0.18s var(--jy-ease);
+  color: rgba(247, 242, 234, 0.9);
+  background: rgba(12, 13, 18, 0.56);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: transform 150ms var(--jy-ease), background 150ms var(--jy-ease), border-color 150ms var(--jy-ease);
   cursor: pointer;
 }
 
-.jy-glass-btn:hover {
-  background: rgba(28, 22, 18, 0.72);
-  border-color: rgba(212, 175, 99, 0.36);
+@media (hover: hover) and (pointer: fine) {
+  .jy-glass-btn:hover {
+    background: rgba(24, 26, 36, 0.78);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
 }
 
-.jy-glass-btn:active {
-  transform: scale(0.94);
-}
+.jy-glass-btn:active { transform: scale(0.93); }
 
-/* Subtle now-playing pill in top-left */
 .jy-now-playing {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   height: 40px;
+  max-width: min(56vw, 220px);
   padding: 0 14px 0 12px;
   border-radius: 999px;
-  color: rgba(244, 237, 224, 0.82);
-  background: rgba(16, 12, 10, 0.5);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 0.5px solid rgba(244, 237, 224, 0.14);
+  color: rgba(247, 242, 234, 0.88);
+  background: rgba(12, 13, 18, 0.56);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   cursor: pointer;
-  transition: transform 0.18s var(--jy-ease), border-color 0.18s var(--jy-ease);
+  transition: transform 150ms var(--jy-ease), border-color 150ms var(--jy-ease);
 }
 
-.jy-now-playing:hover {
-  border-color: rgba(212, 175, 99, 0.35);
-}
-
-.jy-now-playing:active {
-  transform: scale(0.96);
-}
+.jy-now-playing:active { transform: scale(0.95); }
 
 .jy-eq {
   display: inline-flex;
@@ -118,80 +126,60 @@
   gap: 2px;
   height: 11px;
   width: 12px;
+  flex-shrink: 0;
 }
 
 .jy-eq span {
   display: block;
   width: 2px;
   border-radius: 2px;
-  background: var(--jy-gold);
+  background: var(--jy-accent);
   transform-origin: bottom;
 }
 
-.jy-eq--live span:nth-child(1) {
-  height: 60%;
-  animation: jy-bar 0.95s ease-in-out infinite;
-}
+.jy-eq--live span:nth-child(1) { height: 62%; animation: jy-bar 0.9s ease-in-out infinite; }
+.jy-eq--live span:nth-child(2) { height: 100%; animation: jy-bar 0.7s 0.15s ease-in-out infinite; }
+.jy-eq--live span:nth-child(3) { height: 74%; animation: jy-bar 0.85s 0.3s ease-in-out infinite; }
+.jy-eq--idle span { height: 30%; opacity: 0.5; }
 
-.jy-eq--live span:nth-child(2) {
-  height: 100%;
-  animation: jy-bar 0.72s 0.18s ease-in-out infinite;
-}
-
-.jy-eq--live span:nth-child(3) {
-  height: 75%;
-  animation: jy-bar 0.88s 0.35s ease-in-out infinite;
-}
-
-.jy-eq--idle span {
-  height: 25%;
-  opacity: 0.45;
-}
-
-/* Primary & secondary bottom pills */
+/* ── Buttons ── */
 .jy-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   min-height: 44px;
-  padding: 0 22px;
+  padding: 0 20px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: -0.01em;
   cursor: pointer;
-  border: 0.5px solid rgba(244, 237, 224, 0.18);
-  background: rgba(16, 12, 10, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(14, 15, 20, 0.62);
   color: var(--jy-ivory);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  transition: transform 0.18s var(--jy-ease), background 0.18s var(--jy-ease), border-color 0.18s var(--jy-ease), opacity 0.18s var(--jy-ease);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition: transform 150ms var(--jy-ease), background 150ms var(--jy-ease), opacity 150ms var(--jy-ease);
 }
 
-.jy-btn:hover {
-  background: rgba(30, 24, 20, 0.74);
-  border-color: rgba(244, 237, 224, 0.3);
+@media (hover: hover) and (pointer: fine) {
+  .jy-btn:hover { background: rgba(28, 30, 38, 0.8); }
 }
 
-.jy-btn:active {
-  transform: scale(0.96);
-  opacity: 0.9;
+.jy-btn:active { transform: scale(0.96); }
+
+.jy-btn-accent {
+  background: var(--jy-accent);
+  color: var(--jy-accent-ink);
+  border-color: transparent;
 }
 
-.jy-btn-gold {
-  background: linear-gradient(180deg, #dfbe74 0%, #c8a152 100%);
-  color: #19120b;
-  border: 0.5px solid rgba(255, 240, 198, 0.45);
-  box-shadow: 0 10px 28px -10px rgba(212, 175, 99, 0.48);
+@media (hover: hover) and (pointer: fine) {
+  .jy-btn-accent:hover { filter: brightness(1.06); }
 }
 
-.jy-btn-gold:hover {
-  background: linear-gradient(180deg, #e7c984 0%, #d1ac5d 100%);
-}
-
-/* Room scroll container */
+/* ── Room Scroll Container ── */
 .jy-room {
   position: absolute;
   inset: 0;
@@ -199,16 +187,21 @@
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: calc(68px + env(safe-area-inset-top)) 20px calc(136px + env(safe-area-inset-bottom));
+  padding: calc(68px + env(safe-area-inset-top, 0px)) 16px calc(122px + env(safe-area-inset-bottom, 0px));
   text-align: center;
 }
 
-.jy-room > * {
-  flex-shrink: 0;
+@media (min-width: 640px) {
+  .jy-room {
+    padding: calc(78px + env(safe-area-inset-top, 0px)) 28px calc(126px + env(safe-area-inset-bottom, 0px));
+  }
 }
+
+.jy-room > * { flex-shrink: 0; }
 
 .jy-mid {
   margin: auto 0;
@@ -218,196 +211,155 @@
   align-items: center;
 }
 
-.jy-kicker {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.34em;
-  text-transform: uppercase;
-  color: var(--jy-gold);
-}
-
 .jy-heading {
   font-family: var(--jy-serif);
-  font-weight: 400;
-  font-size: clamp(2.15rem, 6.8vw, 3.6rem);
-  line-height: 1.08;
-  letter-spacing: -0.01em;
+  font-weight: 500;
+  font-size: clamp(2rem, 6.2vw, 3.25rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
   color: var(--jy-ivory);
-  margin: 8px 0 10px;
+  margin: 0 0 8px;
+  text-wrap: balance;
 }
 
 .jy-sub {
-  font-family: var(--jy-serif);
-  font-style: italic;
-  font-size: clamp(1rem, 2.8vw, 1.2rem);
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.5;
   color: var(--jy-ivory-dim);
-  max-width: 440px;
+  max-width: 420px;
   margin: 0 auto;
 }
 
-/* ── ROOM 1: WELCOME (transparent over viewport sky) ── */
+/* ── ROOM 1: INVITATION (Midnight Indigo + Crimson Wax Seal) ── */
 .jy-welcome-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 65% 48% at 50% 30%, rgba(212, 175, 99, 0.14), transparent 70%),
-    radial-gradient(ellipse 70% 50% at 50% 108%, rgba(122, 42, 54, 0.32), transparent 68%),
-    linear-gradient(180deg, #0b0807 0%, #140d0f 55%, #0c090a 100%);
+    radial-gradient(ellipse 70% 50% at 50% 24%, rgba(92, 102, 184, 0.24), transparent 68%),
+    radial-gradient(ellipse 64% 46% at 50% 96%, rgba(168, 56, 78, 0.28), transparent 66%),
+    linear-gradient(180deg, #090b14 0%, #111022 54%, #150c16 100%);
 }
 
-.jy-welcome {
-  background: transparent;
-}
+.jy-welcome { background: transparent; }
 
 .jy-invite-card {
   position: relative;
-  width: min(100%, 420px);
-  padding: 46px 30px 38px;
-  border-radius: 14px;
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(212, 175, 99, 0.08), transparent 60%),
-    linear-gradient(180deg, rgba(28, 20, 21, 0.88) 0%, rgba(16, 12, 12, 0.94) 100%);
-  border: 0.5px solid rgba(212, 175, 99, 0.24);
-  box-shadow: 0 40px 90px -28px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 240, 210, 0.08);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-}
-
-.jy-invite-card::before {
-  content: '';
-  position: absolute;
-  inset: 10px;
-  border-radius: 9px;
-  border: 0.5px solid rgba(244, 237, 224, 0.08);
-  pointer-events: none;
+  width: min(100%, 384px);
+  padding: 40px 26px 34px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(22, 20, 34, 0.84) 0%, rgba(14, 12, 22, 0.92) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 32px 72px -24px rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
 }
 
 .jy-wax {
   position: relative;
-  width: 68px;
-  height: 68px;
+  width: 78px;
+  height: 78px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--jy-serif);
   font-style: italic;
-  font-size: 18px;
-  letter-spacing: 0.04em;
-  color: #f6e7c2;
-  background:
-    radial-gradient(circle at 32% 28%, #a63d40 0%, #6d1f26 58%, #471117 100%);
-  border: 1px solid rgba(242, 205, 134, 0.42);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #fff2f4;
+  background: radial-gradient(circle at 32% 28%, #d45163 0%, #9b2639 58%, #5e1320 100%);
+  border: 1px solid rgba(255, 212, 218, 0.42);
   box-shadow:
-    0 12px 28px -8px rgba(0, 0, 0, 0.82),
-    inset 0 2px 5px rgba(255, 220, 180, 0.24),
-    inset 0 -3px 8px rgba(30, 4, 8, 0.65);
+    0 16px 36px -10px rgba(184, 59, 76, 0.55),
+    inset 0 2px 6px rgba(255, 220, 224, 0.28),
+    inset 0 -4px 10px rgba(34, 4, 10, 0.65);
   cursor: pointer;
-  transition: transform 0.28s var(--jy-ease), box-shadow 0.28s var(--jy-ease);
+  transition: transform 180ms var(--jy-ease), box-shadow 180ms var(--jy-ease);
 }
 
 .jy-wax::after {
   content: '';
   position: absolute;
-  inset: 5px;
+  inset: 6px;
   border-radius: 999px;
-  border: 0.5px dashed rgba(242, 205, 134, 0.32);
+  border: 1px dashed rgba(255, 224, 228, 0.34);
 }
 
-.jy-wax:hover {
-  transform: scale(1.06);
-  box-shadow:
-    0 18px 34px -10px rgba(166, 61, 64, 0.55),
-    inset 0 2px 6px rgba(255, 220, 180, 0.3);
+@media (hover: hover) and (pointer: fine) {
+  .jy-wax:hover {
+    transform: scale(1.06);
+    box-shadow: 0 20px 42px -10px rgba(212, 81, 99, 0.65), inset 0 2px 6px rgba(255, 220, 224, 0.32);
+  }
 }
 
-.jy-wax:active {
-  transform: scale(0.95);
-}
+.jy-wax:active { transform: scale(0.94); }
 
-/* ── ROOM 2: MUSEUM GALLERY (Warm brass picture lights) ── */
+/* ── ROOM 2: GALLERY (Warm Slate Charcoal + Brass Spotlights) ── */
 .jy-wall {
   background:
-    radial-gradient(ellipse 80% 42% at 50% 0%, rgba(212, 175, 99, 0.14), transparent 65%),
-    repeating-linear-gradient(90deg, rgba(255, 240, 214, 0.015) 0 1px, transparent 1px 6px),
-    linear-gradient(180deg, #1b1613 0%, #14100e 55%, #0d0a09 100%);
+    radial-gradient(ellipse 80% 40% at 50% 0%, rgba(223, 188, 116, 0.16), transparent 64%),
+    linear-gradient(180deg, #131110 0%, #191614 54%, #100e0d 100%);
 }
 
 .jy-gallery-grid {
   width: min(100%, 880px);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px 18px;
-  margin-top: 28px;
+  gap: 24px 14px;
+  margin-top: 24px;
 }
 
 @media (min-width: 720px) {
   .jy-gallery-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 34px 26px;
+    gap: 32px 24px;
   }
 }
 
 .jy-exhibit {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 14px;
 }
 
-/* Brass picture light above each frame */
 .jy-picture-light {
-  width: 58px;
-  height: 5px;
+  width: 48px;
+  height: 4px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #e7c980 0%, #8e692c 100%);
-  box-shadow: 0 2px 16px 4px rgba(240, 204, 128, 0.34);
-  margin-bottom: 10px;
-  position: relative;
-}
-
-.jy-picture-light::after {
-  content: '';
-  position: absolute;
-  top: 4px;
-  left: -46px;
-  right: -46px;
-  height: 120px;
-  pointer-events: none;
-  background: radial-gradient(ellipse 60% 100% at 50% 0%, rgba(255, 224, 164, 0.14), transparent 72%);
+  background: linear-gradient(180deg, #f0d494 0%, #9b7334 100%);
+  box-shadow: 0 2px 14px 3px rgba(235, 198, 118, 0.28);
+  margin-bottom: 8px;
 }
 
 .jy-frame-outer {
   width: 100%;
-  padding: 8px;
-  border-radius: 3px;
-  background: linear-gradient(135deg, #b8914f 0%, #5c3e1c 28%, #8f6b33 56%, #3f2811 86%, #aa8342 100%);
-  box-shadow: 0 22px 44px -18px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 232, 180, 0.25) inset;
-  transition: transform 0.36s var(--jy-ease), box-shadow 0.36s var(--jy-ease);
+  padding: 6px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #c29b58 0%, #684722 35%, #9b753b 65%, #4a3016 100%);
+  box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.85);
+  transition: transform 200ms var(--jy-ease);
   cursor: pointer;
 }
 
-.jy-frame-outer:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 28px 54px -20px rgba(0, 0, 0, 0.95), 0 0 36px -14px rgba(212, 175, 99, 0.28);
+@media (hover: hover) and (pointer: fine) {
+  .jy-frame-outer:hover { transform: translateY(-3px); }
 }
 
+.jy-frame-outer:active { transform: scale(0.97); }
+
 .jy-frame-mat {
-  background: linear-gradient(160deg, #f5eee1 0%, #e7dcc8 100%);
-  padding: 10px;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.18);
+  background: #f5efe4;
+  padding: 8px;
 }
 
 .jy-frame-art {
   width: 100%;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  position: relative;
-  background: #1a1412;
+  background: #1a1614;
 }
 
 .jy-frame-art img {
@@ -418,35 +370,28 @@
 }
 
 .jy-plaque {
-  margin-top: 10px;
-  padding: 5px 12px;
-  border-radius: 2px;
-  background: rgba(14, 11, 10, 0.72);
-  border: 0.5px solid rgba(212, 175, 99, 0.22);
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(244, 237, 224, 0.68);
+  margin-top: 9px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(247, 242, 234, 0.78);
   max-width: 96%;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* ── ROOM 3: PRIVATE CINEMA (Velvet curtains + warm projector beam) ── */
+/* ── ROOM 3: CINEMA (Deep Velvet Burgundy + Warm Screen) ── */
 .jy-cinema-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 68% 45% at 50% 42%, rgba(212, 175, 99, 0.08), transparent 72%),
-    linear-gradient(180deg, #060506 0%, #0e0809 65%, #070405 100%);
+    radial-gradient(ellipse 68% 44% at 50% 42%, rgba(190, 56, 82, 0.16), transparent 70%),
+    linear-gradient(180deg, #070406 0%, #16060b 64%, #090305 100%);
 }
 
-.jy-cinema {
-  background: transparent;
-}
+.jy-cinema { background: transparent; }
 
 .jy-curtain {
   position: fixed;
@@ -455,51 +400,24 @@
   width: 52%;
   z-index: 11;
   pointer-events: none;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      #1b0508 0px,
-      #3c0c12 18px,
-      #521219 30px,
-      #27070b 48px
-    );
-  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.72);
-  animation: jy-curtain-open 2.1s 0.35s cubic-bezier(0.68, 0, 0.22, 1) forwards;
+  background: repeating-linear-gradient(90deg, #1b0409 0px, #470f1d 18px, #631628 30px, #29070f 48px);
+  box-shadow: inset 0 0 56px rgba(0, 0, 0, 0.72);
+  animation: jy-curtain-open 1.8s 0.25s cubic-bezier(0.68, 0, 0.22, 1) forwards;
 }
 
-.jy-curtain-left {
-  left: 0;
-  --curtain-to: -92%;
-  border-right: 1px solid rgba(212, 175, 99, 0.14);
-}
-
-.jy-curtain-right {
-  right: 0;
-  --curtain-to: 92%;
-  border-left: 1px solid rgba(212, 175, 99, 0.14);
-}
-
-.jy-beam {
-  position: fixed;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  background: conic-gradient(from 164deg at 50% -6%, transparent 0deg, rgba(255, 232, 190, 0.11) 16deg, transparent 32deg);
-  animation: jy-flicker 0.26s steps(2) infinite;
-}
+.jy-curtain-left  { left: 0; --curtain-to: -94%; border-right: 1px solid rgba(255, 200, 210, 0.14); }
+.jy-curtain-right { right: 0; --curtain-to: 94%; border-left: 1px solid rgba(255, 200, 210, 0.14); }
 
 .jy-screen {
   position: relative;
-  width: min(92vw, 760px);
+  width: min(92vw, 720px);
   aspect-ratio: 16 / 10;
   margin-top: 18px;
-  border-radius: 6px;
-  background: #070606;
+  border-radius: 12px;
+  background: #080608;
   overflow: hidden;
-  border: 1px solid rgba(244, 237, 224, 0.14);
-  box-shadow:
-    0 34px 80px -20px rgba(0, 0, 0, 0.96),
-    0 0 90px -18px rgba(240, 214, 168, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 32px 76px -22px rgba(0, 0, 0, 0.94);
 }
 
 .jy-screen img {
@@ -508,43 +426,28 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: contrast(1.04) saturate(0.96);
 }
 
 .jy-screen-vignette {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.52) 100%);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0%, transparent 45%, rgba(0, 0, 0, 0.78) 100%);
 }
 
-.jy-seats {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 82px;
-  pointer-events: none;
-  z-index: 2;
-  opacity: 0.72;
-  background:
-    radial-gradient(circle at 50% 100%, #050304 34px, transparent 35px) 0 18px / 68px 100% repeat-x,
-    radial-gradient(circle at 50% 100%, #090506 28px, transparent 29px) 34px 0 / 68px 100% repeat-x;
-}
-
-/* ── ROOM 4: POLAROIDS ON TWINE (Fairy lights + warm linen wall) ── */
+/* ── ROOM 4: POLAROIDS (Twilight Slate-Teal + Warm Amber Fairy Lights) ── */
 .jy-polaroid {
   background:
-    radial-gradient(ellipse 90% 42% at 50% 6%, rgba(255, 214, 140, 0.14), transparent 72%),
-    radial-gradient(ellipse 80% 55% at 50% 96%, rgba(126, 68, 44, 0.16), transparent 68%),
-    linear-gradient(180deg, #1b1512 0%, #241b16 52%, #17120f 100%);
+    radial-gradient(ellipse 84% 44% at 50% 8%, rgba(240, 190, 115, 0.16), transparent 68%),
+    radial-gradient(ellipse 72% 52% at 50% 94%, rgba(36, 98, 122, 0.24), transparent 66%),
+    linear-gradient(180deg, #0c141b 0%, #141c24 54%, #10151b 100%);
 }
 
 .jy-fairy-bar {
   position: relative;
-  width: min(100%, 840px);
-  height: 36px;
-  margin-top: 8px;
+  width: min(100%, 820px);
+  height: 32px;
+  margin-top: 6px;
   pointer-events: none;
 }
 
@@ -553,61 +456,65 @@
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: #fff0c8;
-  box-shadow: 0 0 10px 3px rgba(255, 210, 128, 0.65), 0 0 26px 8px rgba(255, 190, 96, 0.22);
+  background: #fff1cc;
+  box-shadow: 0 0 10px 3px rgba(248, 206, 122, 0.62);
   animation: jy-glow 3.4s ease-in-out infinite;
 }
 
 .jy-line {
   width: min(100%, 860px);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 32px 18px;
-  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 14px;
+  margin-top: 8px;
+}
+
+@media (min-width: 720px) {
+  .jy-line {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 22px;
+  }
 }
 
 .jy-pola {
   position: relative;
-  width: min(42vw, 196px);
-  padding: 9px 9px 14px;
-  background: linear-gradient(175deg, #fdf8ee 0%, #f1e6d2 100%);
-  color: var(--jy-ink);
-  border-radius: 2px;
-  box-shadow: 0 20px 38px -14px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.7) inset;
-  transform-origin: 50% -10px;
-  animation: jy-sway 5.6s ease-in-out infinite alternate;
+  width: 100%;
+  padding: 8px 8px 13px;
+  background: #faf6ee;
+  color: #2c2420;
+  border-radius: 4px;
+  box-shadow: 0 18px 34px -14px rgba(0, 0, 0, 0.8);
   cursor: pointer;
   border: none;
-  text-align: center;
-  transition: transform 0.26s var(--jy-ease), box-shadow 0.26s var(--jy-ease);
+  text-align: left;
+  transition: transform 180ms var(--jy-ease), box-shadow 180ms var(--jy-ease);
 }
 
-.jy-pola:hover {
-  z-index: 6;
-  animation-play-state: paused;
-  transform: scale(1.06) rotate(0deg);
-  box-shadow: 0 28px 52px -14px rgba(0, 0, 0, 0.92), 0 0 28px -8px rgba(255, 214, 140, 0.25);
+@media (hover: hover) and (pointer: fine) {
+  .jy-pola:hover { transform: translateY(-4px); }
 }
+
+.jy-pola:active { transform: scale(0.97); }
 
 .jy-pola::before {
   content: '';
   position: absolute;
-  top: -12px;
+  top: -10px;
   left: 50%;
-  width: 11px;
-  height: 24px;
-  margin-left: -5.5px;
+  width: 10px;
+  height: 20px;
+  margin-left: -5px;
   border-radius: 2px;
-  background: linear-gradient(90deg, #8b6637 0%, #d2ab66 45%, #75532a 100%);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+  background: linear-gradient(90deg, #916a38 0%, #dab570 50%, #78542a 100%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
 }
 
 .jy-pola-media {
   width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
-  background: #1b1614;
+  background: #171d22;
+  border-radius: 2px;
 }
 
 .jy-pola-media img {
@@ -618,74 +525,76 @@
 }
 
 .jy-pola-caption {
-  margin-top: 9px;
-  font-family: var(--jy-hand);
-  font-size: 16px;
-  line-height: 1.1;
-  color: #46352c;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #4f4139;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
-/* ── ROOM 5: DIARY (Cotton ruled notebook on dark walnut) ── */
+.jy-pola-date {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #7c6d63;
+}
+
+/* ── ROOM 5: NOTEBOOK / BEST MESSAGES (Emerald Pine Study + Cream Cotton) ── */
 .jy-diary {
   background:
-    radial-gradient(ellipse 68% 50% at 50% 42%, rgba(212, 175, 99, 0.11), transparent 72%),
-    repeating-linear-gradient(90deg, rgba(255, 224, 180, 0.015) 0 2px, transparent 2px 14px),
-    linear-gradient(180deg, #1b120d 0%, #120b08 100%);
+    radial-gradient(ellipse 70% 48% at 50% 22%, rgba(62, 162, 132, 0.2), transparent 68%),
+    radial-gradient(ellipse 68% 46% at 50% 94%, rgba(212, 175, 99, 0.12), transparent 66%),
+    linear-gradient(180deg, #0b1613 0%, #10201c 56%, #0a1412 100%);
 }
 
 .jy-book-wrap {
   position: relative;
   width: min(100%, 490px);
   margin: auto 0;
-  perspective: 1400px;
 }
 
 .jy-book-cover {
-  position: relative;
-  border-radius: 6px 14px 14px 6px;
-  padding: 6px 6px 6px 14px;
-  background: linear-gradient(90deg, #3c1c1b 0%, #5c2b27 45%, #3f1e1c 100%);
-  box-shadow:
-    -10px 14px 36px rgba(0, 0, 0, 0.72),
-    0 36px 80px -24px rgba(0, 0, 0, 0.94);
+  border-radius: 8px 16px 16px 8px;
+  padding: 6px 6px 6px 12px;
+  background: linear-gradient(160deg, #1b3a32 0%, #122822 100%);
+  box-shadow: 0 30px 70px -22px rgba(0, 0, 0, 0.88);
 }
 
 .jy-page {
   position: relative;
   text-align: left;
-  color: var(--jy-ink);
-  padding: 26px 24px 24px 46px;
-  border-radius: 3px 10px 10px 3px;
+  color: #1f2422;
+  padding: 24px 22px 22px 34px;
+  border-radius: 4px 12px 12px 4px;
   background:
-    linear-gradient(90deg, rgba(64, 40, 24, 0.18) 0%, transparent 18px),
-    linear-gradient(90deg, transparent 34px, rgba(186, 98, 98, 0.42) 34px 35.5px, transparent 35.5px),
-    repeating-linear-gradient(180deg, #f6efe2 0px, #f6efe2 29px, rgba(126, 148, 174, 0.24) 29px, rgba(126, 148, 174, 0.24) 30px);
-  box-shadow: inset 12px 0 22px -12px rgba(42, 24, 14, 0.35);
-  transform-origin: left center;
+    linear-gradient(90deg, transparent 22px, rgba(168, 86, 86, 0.28) 22px 23px, transparent 23px),
+    repeating-linear-gradient(180deg, #f8f4ec 0px, #f8f4ec 29px, rgba(84, 122, 112, 0.18) 29px, rgba(84, 122, 112, 0.18) 30px);
+  box-shadow: inset 10px 0 20px -12px rgba(16, 36, 30, 0.28);
 }
 
-.jy-page-tape {
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  width: 68px;
-  height: 20px;
-  margin-left: -34px;
-  background: rgba(232, 213, 169, 0.78);
-  border-left: 1px dashed rgba(120, 94, 52, 0.16);
-  border-right: 1px dashed rgba(120, 94, 52, 0.16);
-  transform: rotate(-3deg);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+.jy-page-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #1a473a;
+  background: rgba(26, 71, 58, 0.1);
 }
 
 .jy-page-photo {
   position: relative;
-  width: min(86%, 270px);
-  margin: 18px auto 14px;
-  padding: 7px;
-  background: #fffdf8;
-  box-shadow: 0 12px 24px -10px rgba(24, 14, 10, 0.34);
-  transform: rotate(-1.6deg);
+  width: min(90%, 260px);
+  margin: 16px auto 12px;
+  padding: 6px;
+  background: #fffefa;
+  box-shadow: 0 10px 22px -10px rgba(12, 24, 20, 0.3);
+  border-radius: 2px;
 }
 
 .jy-page-photo img {
@@ -695,57 +604,44 @@
   display: block;
 }
 
-/* ── ROOM 6: WISH (transparent over viewport sky) ── */
+/* ── ROOM 6: MIDNIGHT LETTER (Starlit Cobalt-Plum + Lantern Amber) ── */
 .jy-wish-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 68% 48% at 50% 108%, rgba(164, 92, 52, 0.28), transparent 66%),
-    radial-gradient(ellipse 75% 55% at 50% 18%, rgba(38, 42, 74, 0.38), transparent 72%),
-    linear-gradient(180deg, #07080f 0%, #100c18 52%, #190e14 100%);
+    radial-gradient(ellipse 72% 48% at 50% 104%, rgba(235, 146, 74, 0.24), transparent 64%),
+    radial-gradient(ellipse 76% 52% at 50% 18%, rgba(62, 82, 168, 0.34), transparent 70%),
+    linear-gradient(180deg, #070b1a 0%, #101026 52%, #1d101b 100%);
 }
 
-.jy-wish {
-  background: transparent;
-}
+.jy-wish { background: transparent; }
 
 .jy-letter {
   position: relative;
-  width: min(100%, 490px);
-  padding: 42px 30px 36px;
-  border-radius: 10px;
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(212, 175, 99, 0.08), transparent 55%),
-    linear-gradient(180deg, rgba(25, 19, 20, 0.84) 0%, rgba(14, 11, 13, 0.9) 100%);
-  border: 0.5px solid rgba(212, 175, 99, 0.26);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  box-shadow: 0 38px 90px -28px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 240, 208, 0.09);
-}
-
-.jy-letter::before {
-  content: '';
-  position: absolute;
-  inset: 9px;
-  border-radius: 6px;
-  border: 0.5px solid rgba(244, 237, 224, 0.08);
-  pointer-events: none;
+  width: min(100%, 470px);
+  padding: 36px 26px 30px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(20, 20, 38, 0.82) 0%, rgba(15, 13, 24, 0.9) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 36px 80px -24px rgba(0, 0, 0, 0.88);
 }
 
 .jy-lantern {
   position: fixed;
   bottom: -40px;
   border-radius: 42% 42% 30% 30%;
-  background: radial-gradient(circle at 50% 72%, #fff2c4 0%, #f0a748 48%, rgba(196, 86, 36, 0.72) 100%);
-  box-shadow: 0 0 18px 4px rgba(245, 168, 72, 0.35);
+  background: radial-gradient(circle at 50% 72%, #fff2c4 0%, #f2a948 52%, rgba(204, 92, 42, 0.72) 100%);
+  box-shadow: 0 0 18px 4px rgba(245, 168, 72, 0.34);
   pointer-events: none;
   z-index: 1;
   animation: jy-rise linear infinite;
 }
 
-/* Bottom frosted dock + chapter dots + lyric whisper */
+/* ── Bottom Dock (mobile-first, single clean row + lyric whisper) ── */
 .jy-dock {
   position: fixed;
   left: 0;
@@ -756,23 +652,23 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 12px 16px calc(18px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, transparent 0%, rgba(10, 8, 7, 0.62) 48%, rgba(10, 8, 7, 0.86) 100%);
+  padding: 12px 16px max(env(safe-area-inset-bottom, 0px), 16px);
+  background: linear-gradient(180deg, transparent 0%, rgba(8, 9, 14, 0.66) 52%, rgba(8, 9, 14, 0.9) 100%);
   pointer-events: none;
 }
 
-.jy-dock > * {
-  pointer-events: auto;
-}
+.jy-dock > * { pointer-events: auto; }
 
 .jy-lyric {
   font-family: var(--jy-serif);
   font-style: italic;
-  font-size: 14px;
-  letter-spacing: 0.02em;
-  color: rgba(244, 237, 224, 0.62);
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
-  min-height: 20px;
+  font-size: 15px;
+  color: rgba(247, 242, 234, 0.78);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  max-width: min(92vw, 460px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   pointer-events: none;
 }
 
@@ -782,21 +678,17 @@
   border-radius: 999px;
   padding: 0;
   border: none;
-  background: rgba(244, 237, 224, 0.28);
+  background: rgba(255, 255, 255, 0.28);
   cursor: pointer;
-  transition: width 0.28s var(--jy-ease), background 0.28s var(--jy-ease), opacity 0.28s var(--jy-ease);
-}
-
-.jy-dot:hover {
-  background: rgba(244, 237, 224, 0.55);
+  transition: width 220ms var(--jy-ease), background 220ms var(--jy-ease);
 }
 
 .jy-dot--active {
   width: 22px;
-  background: var(--jy-gold);
+  background: var(--jy-accent);
 }
 
-/* Fallback poetic memory card (used when signed out or before real photos exist) */
+/* Fallback poetic card art */
 .jy-card-art {
   width: 100%;
   height: 100%;
@@ -806,83 +698,32 @@
   justify-content: center;
   padding: 18px;
   text-align: center;
-  position: relative;
-  overflow: hidden;
   color: var(--jy-ivory);
 }
 
-.jy-card-art::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 30% 20%, rgba(255, 236, 198, 0.14), transparent 60%);
-  pointer-events: none;
-}
-
 @keyframes jy-curtain-open {
-  to {
-    transform: translateX(var(--curtain-to));
-  }
-}
-
-@keyframes jy-flicker {
-  50% {
-    opacity: 0.72;
-  }
-}
-
-@keyframes jy-sway {
-  from {
-    transform: rotate(-2.2deg);
-  }
-  to {
-    transform: rotate(2.2deg);
-  }
+  to { transform: translateX(var(--curtain-to)); }
 }
 
 @keyframes jy-glow {
-  0%,
-  100% {
-    opacity: 0.68;
-    transform: scale(0.92);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.12);
-  }
+  0%, 100% { opacity: 0.68; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.12); }
 }
 
 @keyframes jy-bar {
-  0%,
-  100% {
-    transform: scaleY(0.32);
-  }
-  50% {
-    transform: scaleY(1);
-  }
+  0%, 100% { transform: scaleY(0.32); }
+  50% { transform: scaleY(1); }
 }
 
 @keyframes jy-rise {
-  0% {
-    transform: translateY(0) translateX(0);
-    opacity: 0;
-  }
-  12% {
-    opacity: 0.85;
-  }
-  82% {
-    opacity: 0.72;
-  }
-  100% {
-    transform: translateY(-115vh) translateX(var(--drift, 28px));
-    opacity: 0;
-  }
+  0% { transform: translateY(0) translateX(0); opacity: 0; }
+  12% { opacity: 0.88; }
+  84% { opacity: 0.7; }
+  100% { transform: translateY(-115vh) translateX(var(--drift, 28px)); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .jy *,
-  .jy *::before,
-  .jy *::after {
+  .jy *, .jy *::before, .jy *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

@@ -1,9 +1,8 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useReminders } from "@/hooks/useReminders";
-import { Bell, Clock, ChevronRight } from "lucide-react";
+import { Bell, ChevronRight } from "lucide-react";
 import { format, parseISO, isPast } from "date-fns";
-import { motion } from "framer-motion";
 
 const ReminderWidget: React.FC = () => {
   const { reminders } = useReminders();
@@ -16,43 +15,49 @@ const ReminderWidget: React.FC = () => {
   if (active.length === 0) return null;
 
   return (
-    <motion.button
+    <button
+      type="button"
       onClick={() => navigate("/reminders")}
-      whileHover={{ y: -2, boxShadow: "0 8px 30px -8px hsl(var(--primary) / 0.12)" }}
-      whileTap={{ scale: 0.98 }}
-      className="w-full glass rounded-2xl p-4 text-left transition-colors group"
+      className="home-card home-interactive w-full p-4 sm:p-5 text-left"
     >
-      <div className="flex items-center justify-between mb-2">
+      <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-500/10">
-            <Bell className="h-3.5 w-3.5 text-blue-500" />
-          </div>
-          <h3 className="text-xs font-bold text-foreground">Reminders</h3>
+          <Bell className="h-[17px] w-[17px] text-muted-foreground" strokeWidth={1.75} />
+          <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+            Reminders
+          </h3>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {overdue.length > 0 && (
-            <motion.span
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className="text-[10px] font-medium text-destructive bg-destructive/10 px-2 py-0.5 rounded-full"
-            >
+            <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[11.5px] font-medium text-destructive tabular-nums">
               {overdue.length} overdue
-            </motion.span>
+            </span>
           )}
-          <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+          <ChevronRight className="home-hero-chevron h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
         </div>
       </div>
-      {upcoming.map((r) => (
-        <div key={r.id} className="flex items-center gap-2 py-1.5">
-          <Clock className="h-3 w-3 text-muted-foreground shrink-0" />
-          <span className="text-sm text-foreground truncate flex-1">{r.title}</span>
-          <span className="text-[10px] text-muted-foreground shrink-0">{format(parseISO(r.remind_at), "MMM d")}</span>
+
+      {upcoming.length > 0 && (
+        <div className="divide-y divide-border/70">
+          {upcoming.map((r) => (
+            <div key={r.id} className="flex items-center justify-between gap-3 py-2">
+              <span className="min-w-0 flex-1 truncate text-[14px] text-foreground">
+                {r.title}
+              </span>
+              <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">
+                {format(parseISO(r.remind_at), "MMM d")}
+              </span>
+            </div>
+          ))}
         </div>
-      ))}
-      {active.length > upcoming.length && (
-        <p className="text-[10px] text-primary mt-1 font-medium">+{active.length - upcoming.length} more</p>
       )}
-    </motion.button>
+
+      {active.length > upcoming.length && (
+        <p className="mt-1.5 text-[12px] font-medium text-primary tabular-nums">
+          +{active.length - upcoming.length} more
+        </p>
+      )}
+    </button>
   );
 };
 

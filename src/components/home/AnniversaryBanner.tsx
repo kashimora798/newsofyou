@@ -1,6 +1,5 @@
 import React, { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import { Sparkles, ChevronRight } from "lucide-react";
 import {
   isAnniversaryWindow,
@@ -13,16 +12,14 @@ import {
 } from "@/lib/anniversary";
 
 /**
- * Surfaces the "Our Year Wrapped" entry point during the anniversary window,
- * and AUTO-LAUNCHES the experience once per session on the actual day.
- * Renders nothing outside the window.
+ * Surfaces "Our Year Wrapped" during the anniversary window,
+ * and auto-launches once per anniversary date on the day itself.
  */
 const AnniversaryBanner: React.FC = () => {
   const navigate = useNavigate();
   const inWindow = isAnniversaryWindow();
   const today = isAnniversaryToday();
 
-  // Auto-launch on the day (once per session).
   useEffect(() => {
     if (today && !hasAutoLaunchedThisSession()) {
       markAutoLaunched();
@@ -37,42 +34,30 @@ const AnniversaryBanner: React.FC = () => {
   const yearLabel = years >= 1 ? `${ordinal(years)} anniversary` : "1 year together";
 
   const subtitle = today
-    ? "It's the big day! Tap to relive your year 💞"
+    ? "Today is the day — relive your year together."
     : until <= 7 && until > 0
-    ? `${until} day${until === 1 ? "" : "s"} to go — a surprise awaits ✨`
-    : "Relive your year together 💞";
+      ? `${until} day${until === 1 ? "" : "s"} until your anniversary.`
+      : "Relive your year together.";
 
   return (
-    <motion.button
+    <button
+      type="button"
       onClick={() => navigate("/wrapped")}
-      whileTap={{ scale: 0.98 }}
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="relative w-full rounded-2xl p-4 overflow-hidden text-left"
-      style={{ background: "linear-gradient(120deg, #4c1d95 0%, #be123c 60%, #f59e0b 100%)" }}
+      className="home-btn-press w-full rounded-2xl bg-[#3B1E3E] px-4 py-3.5 sm:px-5 sm:py-4 text-left text-[#FAF7FA]"
     >
-      {/* Shimmer sweep */}
-      <motion.div
-        className="absolute inset-0 opacity-40"
-        style={{ background: "linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.4) 50%, transparent 70%)" }}
-        animate={{ x: ["-120%", "120%"] }}
-        transition={{ duration: 2.6, repeat: Infinity, repeatDelay: 1.4, ease: "easeInOut" }}
-      />
-      <div className="relative z-10 flex items-center gap-3">
-        <motion.div
-          animate={{ rotate: [0, 12, -12, 0], scale: [1, 1.12, 1] }}
-          transition={{ duration: 2.6, repeat: Infinity }}
-          className="h-11 w-11 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center shrink-0"
-        >
-          <Sparkles className="h-6 w-6 text-white" />
-        </motion.div>
-        <div className="flex-1 min-w-0">
-          <p className="text-white font-bold text-sm">Our Year Wrapped · {yearLabel}</p>
-          <p className="text-white/80 text-[11px] mt-0.5 truncate">{subtitle}</p>
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/12">
+          <Sparkles className="h-[18px] w-[18px] text-[#FAF7FA]" strokeWidth={1.75} />
         </div>
-        <ChevronRight className="h-5 w-5 text-white/80 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold tracking-[-0.015em] text-[#FAF7FA] truncate">
+            Our Year Wrapped · {yearLabel}
+          </p>
+          <p className="mt-0.5 text-[12.5px] text-white/75 truncate">{subtitle}</p>
+        </div>
+        <ChevronRight className="h-4 w-4 shrink-0 text-white/70" strokeWidth={1.75} />
       </div>
-    </motion.button>
+    </button>
   );
 };
 

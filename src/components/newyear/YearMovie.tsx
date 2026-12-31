@@ -14,10 +14,15 @@ import {
   Smile,
   MessageCircle,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import type { WrappedData } from "@/hooks/useWrappedData";
 import { CountUp } from "@/components/wrapped/wrappedAnim";
 import FireworksCanvas, { type FireworksHandle } from "./FireworksCanvas";
+import {
+  cleanPersonName,
+  fetchYearMemories,
+  MONTHS_FULL,
+  MONTHS_SHORT,
+} from "./fetchYearMemories";
 import {
   FILM_TRACK_KEYS,
   getFilmAudio,
@@ -67,18 +72,6 @@ interface YearSnapshot {
   longestStreak: number;
   isLiveYearData: boolean;
 }
-
-const MONTHS_FULL = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const STOP_WORDS = new Set([
-  "the", "and", "for", "that", "this", "with", "you", "your", "have", "not", "are", "was",
-  "but", "from", "just", "like", "what", "when", "can", "will", "all", "one", "out", "too",
-  "hai", "nahi", "kya", "mein", "tum", "main", "aur", "bhi", "woh", "yeh", "ko", "ki", "ka",
-  "ke", "se", "ho", "hi", "na", "toh", "ab", "kar", "raha", "rahi", "tha", "thi", "mera", "meri",
-]);
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
@@ -216,30 +209,33 @@ const StillCrossfade: React.FC<{ photos: PhotoStill[]; fallbackText: string }> =
           />
         </AnimatePresence>
       </div>
-      <div className="flex items-center gap-1.5" aria-hidden="true">
-        {photos.slice(0, 6).map((_, i) => (
-          <span
-            key={i}
-            className={`h-1 rounded-full transition-all duration-300 ${i === idx % Math.min(6, photos.length) ? "w-5 bg-white" : "w-1.5 bg-white/25"}`}
-          />
-        ))}
+      <div className="flex flex-col items-center gap-2">
+        <p className="text-[12px] font-medium text-zinc-400 tabular-nums">{cur.label}</p>
+        <div className="flex items-center gap-1.5" aria-hidden="true">
+          {photos.slice(0, 12).map((_, i) => (
+            <span
+              key={i}
+              className={`h-1 rounded-full transition-all duration-300 ${i === idx % Math.min(12, photos.length) ? "w-4 bg-white" : "w-1 bg-white/25"}`}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );
 };
 
 const PrintsSpread: React.FC<{ photos: PhotoStill[] }> = ({ photos }) => {
-  const show = photos.slice(0, 4);
+  const show = photos.slice(0, 6);
   if (!show.length) return null;
   return (
-    <div className="w-full max-w-md px-6 grid grid-cols-2 gap-3">
+    <div className="w-full max-w-lg px-5 grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
       {show.map((p, i) => (
         <motion.div
           key={p.url}
-          initial={{ opacity: 0, y: 18, scale: 0.96 }}
+          initial={{ opacity: 0, y: 16, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ delay: 0.12 + i * 0.14, duration: 0.45, ease: EASE_OUT }}
-          className="bg-[#F4F3EF] p-1.5 pb-2.5 rounded-[4px] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.75)]"
+          transition={{ delay: 0.08 + i * 0.09, duration: 0.4, ease: EASE_OUT }}
+          className="bg-[#F4F3EF] p-1.5 pb-2 rounded-[4px] shadow-[0_14px_32px_-14px_rgba(0,0,0,0.75)]"
         >
           <div className="relative aspect-square w-full overflow-hidden bg-zinc-200">
             <img src={p.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -312,9 +308,11 @@ const YearMovie: React.FC<Props> = ({ data, userId, isDemo, onClose }) => {
     loveCount: data.loveCount,
     lolCount: data.lolCount,
     missCount: data.missCount,
-    mine: { name: cleanName(data.mine?.name, "Kratagya"), count: data.mine?.count ?? 0 },
-    theirs: { name: cleanName(data.theirs?.name, "Anshika"), count: data.theirs?.count ?? 0 },
-    firstMessage: data.firstMessage,
+    mine: { name: "Kratagya", count: data.mine?.count ?? 0 },
+    theirs: { name: "Anshika", count: data.theirs?.count ?? 0 },
+    firstMessage: data.firstMessage
+      ? { ...data.firstMessage, username: cleanPersonName(data.firstMessage.username, "Kratagya") }
+      : null,
     monthly: normalizeMonthlyForYear(data.monthly, year),
     topWords: data.topWords,
     topEmoji: data.topEmoji,
@@ -333,181 +331,55 @@ const YearMovie: React.FC<Props> = ({ data, userId, isDemo, onClose }) => {
   const [elapsed, setElapsed] = useState(0);
   const fadeRef = useRef<number | null>(null);
 
-  // Fetch LIVE 2026-only stats, photos, and games directly from Supabase!
+  // Fetch 1–2 sweet memories AND 1–2 photos from EVERY month of 2026 (shared session cache!)
   useEffect(() => {
     if (!userId || isDemo) {
       setFetchingYear(false);
       return;
     }
     let cancelled = false;
-    const startIso = `${year}-01-01T00:00:00.000Z`;
-    const endIso = `${year + 1}-01-01T00:00:00.000Z`;
+    const baseMine = "Kratagya";
+    const baseTheirs = "Anshika";
 
-    (async () => {
-      try {
-        const msgRows: any[] = [];
-        const pageSize = 1000;
-        // Cap at 8,000 rows so mobile stays instant while capturing full 2026 activity
-        for (let offset = 0; offset < 8000; offset += pageSize) {
-          const { data: rows, error } = await (supabase as any)
-            .from("messages")
-            .select("id, user_id, username, content, image_url, created_at")
-            .gte("created_at", startIso)
-            .lt("created_at", endIso)
-            .order("created_at", { ascending: true })
-            .range(offset, offset + pageSize - 1);
-          if (error || !Array.isArray(rows) || rows.length === 0) break;
-          msgRows.push(...rows);
-          if (rows.length < pageSize) break;
-        }
-
-        const { data: gameRows } = await supabase
-          .from("game_sessions")
-          .select("winner_id, status, created_at")
-          .eq("status", "completed")
-          .gte("created_at", startIso)
-          .lt("created_at", endIso);
-
-        if (cancelled || msgRows.length === 0) {
-          if (!cancelled) setFetchingYear(false);
+    fetchYearMemories(year, userId, baseMine, baseTheirs)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.totalMessages === 0 && res.allDistinctPhotos.length === 0) {
+          setFetchingYear(false);
           return;
         }
+        // Pick distinct photos spread cleanly across ALL months of 2026
+        const crossMonthPhotos: PhotoStill[] = res.allDistinctPhotos
+          .slice(0, 12)
+          .map((p) => ({ url: p.url, label: p.monthLabel }));
 
-        const monthlyCounts = new Array<number>(12).fill(0);
-        const wordFreq = new Map<string, number>();
-        const emojiFreq = new Map<string, number>();
-        const photoMap = new Map<string, PhotoStill>();
-        let nightOwl = 0;
-        let love = 0;
-        let lol = 0;
-        let miss = 0;
-        let myCount = 0;
-        let theirCount = 0;
-        let firstMsg: YearSnapshot["firstMessage"] = null;
-        let myName = cleanName(data.mine?.name, "Kratagya");
-        let theirName = cleanName(data.theirs?.name, "Anshika");
-
-        const emojiRegex = /[\p{Extended_Pictographic}]/gu;
-
-        for (const r of msgRows) {
-          const dt = new Date(r.created_at);
-          if (!Number.isNaN(dt.getTime())) {
-            monthlyCounts[dt.getMonth()]++;
-            const hr = dt.getHours();
-            if (hr >= 2 && hr < 4) nightOwl++;
-          }
-          const isMine = r.user_id === userId;
-          if (isMine) {
-            myCount++;
-            if (r.username) myName = cleanName(r.username, myName);
-          } else {
-            theirCount++;
-            if (r.username) theirName = cleanName(r.username, theirName);
-          }
-
-          if (r.image_url && typeof r.image_url === "string" && r.image_url.trim()) {
-            const url = r.image_url.trim();
-            const key = url.split("?")[0];
-            if (!photoMap.has(key)) {
-              const label = !Number.isNaN(dt.getTime())
-                ? `${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]} ${year}`
-                : `${year}`;
-              photoMap.set(key, { url, label });
-            }
-          }
-
-          const text = typeof r.content === "string" ? r.content.trim() : "";
-          if (!firstMsg && text) {
-            firstMsg = {
-              content: text.slice(0, 140),
-              username: isMine ? myName : theirName,
-              date: !Number.isNaN(dt.getTime())
-                ? `${dt.getDate()} ${MONTHS_FULL[dt.getMonth()]} ${year}`
-                : String(year),
-            };
-          }
-
-          if (text) {
-            const lower = text.toLowerCase();
-            if (/\blove\b|\bi love u\b|\bily\b|\bpyaar\b/.test(lower)) love++;
-            if (/\blol\b|\bhaha+\b|\blmao\b|😂|🤣/.test(lower)) lol++;
-            if (/\bmiss\b|\byaad\b/.test(lower)) miss++;
-
-            const words = lower.match(/[a-z]{3,16}/g);
-            if (words) {
-              for (const w of words) {
-                if (!STOP_WORDS.has(w)) {
-                  wordFreq.set(w, (wordFreq.get(w) ?? 0) + 1);
-                }
-              }
-            }
-            const ems = text.match(emojiRegex);
-            if (ems) {
-              for (const e of ems) {
-                emojiFreq.set(e, (emojiFreq.get(e) ?? 0) + 1);
-              }
-            }
-          }
-        }
-
-        const topWords = [...wordFreq.entries()]
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 10)
-          .map(([word, count]) => ({ word, count }));
-
-        const topEmoji = [...emojiFreq.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? data.topEmoji;
-        const photos2026 = [...photoMap.values()].slice(-10).reverse();
-
-        let gamesPlayed = 0;
-        let myWins = 0;
-        let theirWins = 0;
-        if (Array.isArray(gameRows)) {
-          for (const g of gameRows as any[]) {
-            gamesPlayed++;
-            if (g.winner_id === userId) myWins++;
-            else if (g.winner_id) theirWins++;
-          }
-        }
-
-        const dayOfYear = Math.max(
-          1,
-          Math.min(365, Math.ceil((Math.min(Date.now(), new Date(`${year}-12-31T23:59:59Z`).getTime()) - new Date(startIso).getTime()) / 86400000)),
-        );
-
-        if (!cancelled) {
-          setSnap({
-            year,
-            totalMessages: msgRows.length,
-            avgPerDay: Math.round(msgRows.length / dayOfYear),
-            nightOwlCount: nightOwl,
-            loveCount: love,
-            lolCount: lol,
-            missCount: miss,
-            mine: { name: myName, count: myCount },
-            theirs: { name: theirName, count: theirCount },
-            firstMessage: firstMsg,
-            monthly: MONTHS_FULL.map((label, i) => ({
-              label,
-              short: MONTHS_SHORT[i],
-              count: monthlyCounts[i],
-            })),
-            topWords,
-            topEmoji,
-            gamesPlayed,
-            myWins,
-            theirWins,
-            photos: photos2026,
-            daysTogether: data.daysTogether,
-            longestStreak: data.longestStreak,
-            isLiveYearData: true,
-          });
-        }
-      } catch {
-        /* fallback gracefully to existing snapshot */
-      } finally {
+        setSnap({
+          year,
+          totalMessages: res.totalMessages,
+          avgPerDay: res.avgPerDay,
+          nightOwlCount: res.nightOwlCount,
+          loveCount: res.loveCount,
+          lolCount: res.lolCount,
+          missCount: res.missCount,
+          mine: { name: baseMine, count: data.mine?.count ?? 0 },
+          theirs: { name: baseTheirs, count: data.theirs?.count ?? 0 },
+          firstMessage: res.firstMessage,
+          monthly: res.monthlyCounts,
+          topWords: res.topWords,
+          topEmoji: res.topEmoji ?? data.topEmoji,
+          gamesPlayed: res.gamesPlayed,
+          myWins: res.myWins,
+          theirWins: res.theirWins,
+          photos: crossMonthPhotos,
+          daysTogether: data.daysTogether,
+          longestStreak: data.longestStreak,
+          isLiveYearData: true,
+        });
+      })
+      .catch(() => {})
+      .finally(() => {
         if (!cancelled) setFetchingYear(false);
-      }
-    })();
+      });
 
     return () => {
       cancelled = true;
@@ -700,25 +572,72 @@ const YearMovie: React.FC<Props> = ({ data, userId, isDemo, onClose }) => {
     }
 
     if (snap.topWords.length > 0) {
+      const words = snap.topWords.slice(0, 28);
+      const maxC = Math.max(1, words[0]?.count ?? 1);
+      const minC = words[words.length - 1]?.count ?? 1;
+      const spread = Math.max(1, maxC - minC);
+      const tints = ["#FAFAFA", "#F5D08A", "#E9A6B8", "#D4D4D8", "#93C5FD", "#A1A1AA"];
+
       list.push({
         id: "words",
-        duration: 4200,
-        bg: "#090A0C",
+        duration: 5800,
+        bg: "radial-gradient(ellipse at 50% 48%, #15141f 0%, #08080b 74%)",
         content: (
-          <div className="max-w-sm px-6 text-center">
-            <p className="text-[13px] text-zinc-500 mb-5">Words you said most in {year}</p>
-            <div className="flex flex-wrap justify-center gap-x-4 gap-y-2">
-              {snap.topWords.slice(0, 8).map((w, i) => (
-                <motion.span
-                  key={w.word}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: i < 3 ? 1 : 0.62, y: 0 }}
-                  transition={{ delay: 0.08 + i * 0.07, duration: 0.35, ease: EASE_OUT }}
-                  className={i < 2 ? "text-[30px] font-semibold tracking-[-0.03em] text-[#FAFAFA]" : "text-[20px] font-medium text-zinc-300"}
-                >
-                  {w.word}
-                </motion.span>
-              ))}
+          <div className="w-full max-w-lg px-5 text-center">
+            <p className="text-[13px] text-zinc-400 mb-6">
+              The words of {year}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2 sm:gap-x-4 sm:gap-y-2.5 leading-tight">
+              {words.map((w, i) => {
+                const ratio = (w.count - minC) / spread;
+                const fontSize = Math.round(14 + Math.pow(ratio, 0.72) * 28); // 14px -> 42px
+                const color =
+                  i === 0 ? "#FAFAFA"
+                  : i === 1 ? tints[1]
+                  : i === 2 ? tints[2]
+                  : i < 8 ? tints[0]
+                  : i % 5 === 0 ? tints[4]
+                  : tints[3];
+                const opacity = 0.42 + ratio * 0.58;
+                return (
+                  <motion.span
+                    key={w.word}
+                    initial={reduceMotion ? { opacity } : { opacity: 0, y: 12, scale: 0.92 }}
+                    animate={
+                      reduceMotion
+                        ? { opacity }
+                        : {
+                            opacity,
+                            y: [0, i % 2 === 0 ? -5 : 5, 0],
+                            scale: 1,
+                          }
+                    }
+                    transition={
+                      reduceMotion
+                        ? { duration: 0.2 }
+                        : {
+                            opacity: { delay: 0.04 * Math.min(i, 18), duration: 0.42, ease: EASE_OUT },
+                            scale: { delay: 0.04 * Math.min(i, 18), duration: 0.45, ease: EASE_OUT },
+                            y: {
+                              delay: 0.5 + (i % 6) * 0.15,
+                              duration: 3.2 + (i % 4) * 0.65,
+                              repeat: Infinity,
+                              ease: "easeInOut",
+                            },
+                          }
+                    }
+                    style={{
+                      fontSize: `${fontSize}px`,
+                      color,
+                      fontWeight: ratio > 0.55 ? 600 : ratio > 0.25 ? 500 : 400,
+                      letterSpacing: ratio > 0.5 ? "-0.03em" : "-0.01em",
+                    }}
+                    className="inline-block select-none"
+                  >
+                    {w.word}
+                  </motion.span>
+                );
+              })}
             </div>
           </div>
         ),

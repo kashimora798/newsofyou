@@ -134,8 +134,8 @@ const NewYearFilm: React.FC<NewYearFilmProps> = ({
   onComplete,
   autoLaunch = false,
 }) => {
-  const shortMine = useMemo(() => cleanShortName(mineName, "Kratagya"), [mineName]);
-  const shortTheirs = useMemo(() => cleanShortName(theirName, "Anshika"), [theirName]);
+  const shortMine = "Kratagya";
+  const shortTheirs = "Anshika";
   void autoLaunch;
   const [chapterIdx, setChapterIdx] = useState(0);
   const [paused, setPaused] = useState(false);

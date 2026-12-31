@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Sparkles, Loader2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Sparkles, X } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const AiSummary: React.FC = () => {
   const [summary, setSummary] = useState<string | null>(null);
@@ -24,75 +24,83 @@ const AiSummary: React.FC = () => {
 
       setSummary(data.summary);
       setMsgCount(data.messageCount ?? 0);
-    } catch (e: any) {
-      setError(e.message || "Failed to generate summary");
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : "Could not generate a summary right now.";
+      setError(message);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-border p-4">
-      <div className="flex items-center gap-2 mb-3">
-        <Sparkles className="h-4 w-4 text-primary" />
-        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-          AI Chat Summary
-        </h3>
+    <div className="home-card p-4 sm:p-5">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-[17px] w-[17px] text-muted-foreground" strokeWidth={1.75} />
+          <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+            Chat summary
+          </h3>
+        </div>
+        {summary && (
+          <button
+            type="button"
+            onClick={() => setSummary(null)}
+            className="home-btn-press home-icon-btn flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground"
+            aria-label="Clear summary"
+          >
+            <X className="h-4 w-4" strokeWidth={1.75} />
+          </button>
+        )}
       </div>
 
       {!summary && !loading && !error && (
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="outline"
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
             onClick={() => fetchSummary("recent")}
-            className="text-xs flex-1"
+            className="home-btn-press h-10 rounded-xl border border-border bg-secondary/50 px-3 text-[13px] font-medium text-foreground"
           >
-            Recent Chat
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
+            Recent chat
+          </button>
+          <button
+            type="button"
             onClick={() => fetchSummary("missed")}
-            className="text-xs flex-1"
+            className="home-btn-press h-10 rounded-xl border border-border bg-secondary/50 px-3 text-[13px] font-medium text-foreground"
           >
-            What I Missed
-          </Button>
+            What I missed
+          </button>
         </div>
       )}
 
       {loading && (
-        <div className="flex items-center justify-center py-6">
-          <Loader2 className="h-5 w-5 animate-spin text-primary" />
-          <span className="ml-2 text-xs text-muted-foreground">Summarizing...</span>
+        <div className="space-y-2 py-1" aria-busy="true">
+          <Skeleton className="h-3.5 w-[92%]" />
+          <Skeleton className="h-3.5 w-[80%]" />
+          <Skeleton className="h-3.5 w-[60%]" />
         </div>
       )}
 
       {error && (
-        <div className="text-xs text-destructive py-2">
-          {error}
-          <button onClick={() => setError(null)} className="ml-2 underline">
-            Retry
+        <div className="flex items-center justify-between gap-3 text-[13px] text-destructive">
+          <span className="min-w-0 truncate">{error}</span>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            className="home-btn-press shrink-0 font-medium text-foreground underline underline-offset-4"
+          >
+            Try again
           </button>
         </div>
       )}
 
       {summary && (
-        <div className="space-y-2">
-          <div className="text-xs text-foreground whitespace-pre-wrap leading-relaxed">
+        <div className="space-y-2.5">
+          <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-foreground/90">
             {summary}
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-muted-foreground">
-              Based on {msgCount} messages
-            </span>
-            <button
-              onClick={() => setSummary(null)}
-              className="p-1 rounded-full hover:bg-muted"
-            >
-              <X className="h-3 w-3 text-muted-foreground" />
-            </button>
-          </div>
+          </p>
+          <p className="text-[12px] text-muted-foreground tabular-nums">
+            Based on {msgCount} messages
+          </p>
         </div>
       )}
     </div>

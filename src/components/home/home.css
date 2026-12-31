@@ -1,0 +1,182 @@
+/* Home dashboard motion, surface & mobile-native rules */
+
+.home-shell {
+  --home-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --home-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  background-color: hsl(var(--background));
+}
+
+.home-header {
+  padding-top: max(1.125rem, env(safe-area-inset-top, 0px));
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+.home-scroll {
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.home-card {
+  background-color: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  color: hsl(var(--card-foreground));
+}
+
+.home-interactive {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 150ms var(--home-ease-out),
+    background-color 150ms var(--home-ease-out),
+    border-color 150ms var(--home-ease-out),
+    opacity 150ms var(--home-ease-out);
+}
+
+.home-interactive:active {
+  transform: scale(0.985);
+}
+
+.home-btn-press {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 130ms var(--home-ease-out),
+    background-color 130ms var(--home-ease-out),
+    color 130ms var(--home-ease-out),
+    opacity 130ms var(--home-ease-out);
+}
+
+.home-btn-press:active {
+  transform: scale(0.95);
+}
+
+.home-card:focus-visible,
+.home-interactive:focus-visible,
+.home-btn-press:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+.home-book-cover {
+  transform-origin: left center;
+  transition: transform 320ms var(--home-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-interactive:hover {
+    border-color: hsl(var(--foreground) / 0.16);
+    background-color: hsl(var(--muted) / 0.42);
+  }
+
+  .home-tile:hover {
+    border-color: hsl(var(--foreground) / 0.16);
+    background-color: hsl(var(--muted) / 0.65);
+  }
+
+  .home-tile:hover .home-tile-icon {
+    color: hsl(var(--primary));
+  }
+
+  .home-tile:hover .home-tile-chevron {
+    opacity: 0.7;
+    transform: translateX(2px);
+  }
+
+  .home-journal:hover .home-book-cover {
+    transform: rotateY(-22deg);
+  }
+
+  .home-icon-btn:hover {
+    background-color: hsl(var(--muted));
+    color: hsl(var(--foreground));
+  }
+
+  .home-nav-btn:hover {
+    color: hsl(var(--foreground));
+  }
+
+  .home-hero-card:hover .home-hero-chevron {
+    color: hsl(var(--primary));
+    transform: translateX(2px);
+  }
+}
+
+.home-tile-icon {
+  transition: color 150ms var(--home-ease-out);
+}
+
+.home-tile-chevron,
+.home-hero-chevron {
+  transition:
+    transform 150ms var(--home-ease-out),
+    color 150ms var(--home-ease-out),
+    opacity 150ms var(--home-ease-out);
+}
+
+@keyframes home-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.home-enter {
+  animation: home-enter 220ms var(--home-ease-out) both;
+}
+
+@keyframes home-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.home-modal-in {
+  animation: home-modal-in 200ms var(--home-ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes home-enter {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes home-modal-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .home-interactive,
+  .home-btn-press,
+  .home-book-cover,
+  .home-tile-icon,
+  .home-tile-chevron,
+  .home-hero-chevron {
+    transition-duration: 0.01ms;
+  }
+
+  .home-interactive:active,
+  .home-btn-press:active {
+    transform: none;
+  }
+
+  .home-journal:hover .home-book-cover {
+    transform: none;
+  }
+}
