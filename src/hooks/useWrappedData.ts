@@ -44,6 +44,11 @@ export function useWrappedData(userId: string) {
     let cancelled = false;
 
     const load = async () => {
+      // No signed-in user (e.g. the public /new-year preview) — nothing to fetch.
+      if (!userId) {
+        if (!cancelled) { setData(null); setLoading(false); }
+        return;
+      }
       try {
         const [{ data: basic }, { data: adv }, { data: games }, streak, { data: compls }, { data: bkmks }] = await Promise.all([
           supabase.rpc("get_chat_stats" as any),
@@ -54,7 +59,7 @@ export function useWrappedData(userId: string) {
             .eq("status", "completed"),
           getStreakData(userId),
           supabase.from("compliments").select("content").limit(20),
-          supabase.from("bookmarks").select("content").limit(20),
+          supabase.from("bookmarks").select("note").limit(20),
         ]);
 
         const b = (basic ?? {}) as any;
@@ -142,7 +147,9 @@ export function useWrappedData(userId: string) {
           forestCount: a.keyword_counts?.love ?? 0,
           longestStreak: streak?.longestStreak ?? 0,
           randomCompliment: compls?.length ? compls[Math.floor(Math.random() * compls.length)].content : null,
-          randomBookmark: bkmks?.length ? bkmks[Math.floor(Math.random() * bkmks.length)].content : null,
+          randomBookmark: bkmks?.length
+            ? (bkmks.map((x: any) => x.note).filter(Boolean)[Math.floor(Math.random() * bkmks.filter((x: any) => x.note).length)] ?? null)
+            : null,
         };
 
         if (!cancelled) {

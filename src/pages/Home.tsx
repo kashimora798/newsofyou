@@ -26,6 +26,7 @@ import ComplimentPopup from "@/components/home/ComplimentPopup";
 import { useCompliments } from "@/hooks/useCompliments";
 import DailyChecklistWidget from "@/components/home/DailyChecklistWidget";
 import AnniversaryBanner from "@/components/home/AnniversaryBanner";
+import NewYearBanner from "@/components/home/NewYearBanner";
 import JournalCard from "@/components/home/JournalCard";
 
 // Stagger animation variants
@@ -213,6 +214,11 @@ const HomeView: React.FC<{ userId: string; onSignOut: () => void }> = ({ userId,
           animate="show"
           className="space-y-3"
         >
+        {/* New Year (appears only Dec 20 – Jan 7) */}
+        <motion.div variants={item}>
+          <NewYearBanner />
+        </motion.div>
+
         {/* Anniversary Wrapped (appears only near the anniversary) */}
         <motion.div variants={item}>
           <AnniversaryBanner />

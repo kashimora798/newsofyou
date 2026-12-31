@@ -11,6 +11,7 @@ import OfflineBanner from "@/components/layout/OfflineBanner";
 import PartnerRoute from "@/components/layout/PartnerRoute";
 import AdminRoute from "@/components/layout/AdminRoute";
 import ErrorBoundary from "@/components/layout/ErrorBoundary";
+import NewYearFilmGate from "@/components/newyear/NewYearFilmGate";
 import { RemindersProvider } from "@/contexts/RemindersContext";
 
 // Eagerly loaded (critical path)
@@ -38,6 +39,7 @@ const Wrapped = lazy(() => import("./pages/Wrapped"));
 const SecretGarden = lazy(() => import("./pages/SecretGarden"));
 const Forest = lazy(() => import("./pages/Forest"));
 const Journal = lazy(() => import("./pages/Journal"));
+const NewYear = lazy(() => import("./pages/NewYear"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient({
@@ -78,6 +80,7 @@ const App = () => (
               <Sonner />
               <OfflineBanner />
               <BrowserRouter>
+                <NewYearFilmGate />
                 <Suspense fallback={<PageLoader />}>
                   <Routes>
                     <Route path="/" element={<Index />} />
@@ -103,6 +106,9 @@ const App = () => (
                     <Route path="/daily-checklist" element={<P><DailyChecklist /></P>} />
                     <Route path="/games" element={<P><Games /></P>} />
                     <Route path="/wrapped" element={<P><Wrapped /></P>} />
+                    {/* Public on purpose: shareable midnight link, works before sign-in */}
+                    <Route path="/new-year" element={<NewYear />} />
+                    <Route path="/newyear" element={<Navigate to="/new-year" replace />} />
                     <Route path="/garden" element={<P><SecretGarden /></P>} />
                     <Route path="/forest" element={<P><Forest /></P>} />
                     <Route path="/journal" element={<P><Journal /></P>} />
