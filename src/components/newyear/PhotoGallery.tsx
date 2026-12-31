@@ -43,6 +43,10 @@ type ViewMode = "year" | "masonry" | "months" | "polaroids";
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+const serif = { fontFamily: "Georgia, 'Times New Roman', serif" } as React.CSSProperties;
+const GOLD = "#D6B25E";
+const IVORY = "#F3ECDC";
+
 /** Supabase storage → resized/WebP thumbnail at display width; falls back to original elsewhere (and on error). */
 function thumbUrl(url: string, width: number): string {
   if (url.includes("/storage/v1/object/public/")) {
@@ -173,8 +177,8 @@ const Lightbox: React.FC<{
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[130] bg-black/95 backdrop-blur-sm flex flex-col select-none">
       {/* top bar */}
       <div className="flex items-center justify-between px-4 py-3 relative z-10">
-        <span className="text-white/70 text-xs font-bold tabular-nums">{index + 1} / {photos.length}</span>
-        <span className="text-white/50 text-xs hidden sm:block">{photo.label} · Day {photo.dayIndex + 1} of {totalDays}</span>
+        <span className="text-white/60 text-[11px] font-bold tracking-[0.22em] uppercase tabular-nums">{index + 1} / {photos.length}</span>
+        <span className="text-white/55 italic text-sm hidden sm:block" style={serif}>{photo.label} · day {photo.dayIndex + 1} of {totalDays}</span>
         <button onClick={onClose} aria-label="Close zoom view" className="h-9 w-9 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-white active:scale-90 transition"><X size={17} /></button>
       </div>
 
@@ -210,7 +214,7 @@ const Lightbox: React.FC<{
         <button onClick={() => applyScale(scale * 1.4)} aria-label="Zoom in" className="h-11 w-11 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-white active:scale-90 transition"><ZoomIn size={17} /></button>
         <button onClick={() => onNav((index + 1) % photos.length)} aria-label="Next photo" className="h-11 w-11 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-white active:scale-90 transition"><ChevronRight size={19} /></button>
       </div>
-      <p className="sm:hidden text-center text-white/45 text-[11px] pb-4 -mt-3">{photo.label} · Day {photo.dayIndex + 1} of {totalDays}</p>
+      <p className="sm:hidden text-center text-white/50 italic text-sm pb-4 -mt-3" style={serif}>{photo.label} · day {photo.dayIndex + 1} of {totalDays}</p>
     </motion.div>
   );
 };
@@ -349,14 +353,14 @@ const PhotoGallery: React.FC<Props> = ({ userId, isDemo, year }) => {
 
   const renderYearView = () => (
     <div>
-      <div className="relative h-5 mb-1 min-w-[640px]" aria-hidden="true">
+      <div className="relative h-5 mb-1.5 min-w-[720px]" aria-hidden="true">
         {yearView.monthLeft.map((m) => (
-          <span key={m.label} className="absolute text-[10px] font-bold text-white/45" style={{ left: `${m.leftPct}%` }}>{m.label}</span>
+          <span key={m.label} className="absolute text-[9px] font-bold tracking-[0.2em] uppercase text-white/35" style={{ left: `${m.leftPct}%` }}>{m.label}</span>
         ))}
       </div>
       <div className="overflow-x-auto pb-2 -mx-1 px-1">
         <div
-          className="grid min-w-[640px] gap-[3px]"
+          className="grid min-w-[720px] gap-[3px]"
           style={{ gridTemplateRows: "repeat(7, minmax(0,1fr))", gridTemplateColumns: `repeat(${yearView.cols}, minmax(0,1fr))`, gridAutoFlow: "column" }}
           role="grid"
           aria-label={`Photo calendar of ${year}`}
@@ -373,7 +377,7 @@ const PhotoGallery: React.FC<Props> = ({ userId, isDemo, year }) => {
                 aria-label={first ? `${day.label}, ${dayPhotos!.length} photo${dayPhotos!.length > 1 ? "s" : ""}` : `${day.label}, no photo`}
                 title={first ? `${day.label} · ${dayPhotos!.length} photo${dayPhotos!.length > 1 ? "s" : ""} — tap to zoom 🔍` : `${day.label} · no photo yet`}
                 onClick={() => { if (flatIdx !== undefined) openPhoto(flatIdx); }}
-                className={`relative aspect-square rounded-[3px] sm:rounded-md overflow-hidden ${first ? "ring-1 ring-white/15 hover:ring-amber-300/80 hover:scale-110 hover:z-10 transition-all duration-150 cursor-pointer" : "bg-white/[0.05] cursor-default"}`}
+                className={`relative aspect-square rounded-[4px] overflow-hidden ${first ? "hover:ring-1 hover:ring-[#D6B25E]/80 hover:scale-110 hover:z-10 transition-all duration-150 cursor-pointer" : "bg-white/[0.035] cursor-default"}`}
               >
                 {first ? (
                   <>
@@ -383,7 +387,7 @@ const PhotoGallery: React.FC<Props> = ({ userId, isDemo, year }) => {
                       <span className={`absolute inset-0 bg-gradient-to-br ${first.grad} flex items-center justify-center text-sm sm:text-base`}>{first.emoji}</span>
                     )}
                     {dayPhotos!.length > 1 && (
-                      <span className="absolute bottom-[1px] right-[1px] text-[8px] leading-none font-black text-white bg-black/65 rounded px-[2px] py-[1px]">+{dayPhotos!.length - 1}</span>
+                      <span className="absolute bottom-[2px] right-[2px] text-[8px] leading-none font-bold text-white bg-black/60 backdrop-blur rounded-full px-1 py-[2px]">+{dayPhotos!.length - 1}</span>
                     )}
                   </>
                 ) : (
@@ -394,23 +398,23 @@ const PhotoGallery: React.FC<Props> = ({ userId, isDemo, year }) => {
           })}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[11px] text-white/45">
-        <span className="flex items-center gap-1.5">📸 photo day <span className="inline-block h-3 w-3 rounded-[3px] bg-gradient-to-br from-violet-500 to-rose-500" /></span>
-        <span className="flex items-center gap-1.5">quiet day <span className="inline-block h-3 w-3 rounded-[3px] bg-white/[0.07] border border-white/10" /></span>
-        <span>tap any photo to zoom 🔍 · scroll sideways for December →</span>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-3 text-[9px] font-bold tracking-[0.22em] uppercase text-white/35">
+        <span className="flex items-center gap-1.5">Photo day <span className="inline-block h-3 w-3 rounded-[3px] bg-gradient-to-br from-violet-500 to-rose-500" /></span>
+        <span className="flex items-center gap-1.5">Quiet day <span className="inline-block h-3 w-3 rounded-[3px] bg-white/[0.05] border border-white/[0.08]" /></span>
+        <span className="normal-case tracking-normal text-[11px] font-normal text-white/40">Tap any photograph to zoom — scroll sideways into December →</span>
       </div>
     </div>
   );
 
   /* ── view: MASONRY ── */
   const renderMasonryView = () => (
-    <div className="columns-2 md:columns-3 gap-3">
+    <div className="columns-2 md:columns-3 gap-4">
       {photos.map((p, i) => (
         <motion.button
           key={p.id}
-          whileTap={{ scale: 0.97 }}
+          whileTap={{ scale: 0.98 }}
           onClick={() => openPhoto(i)}
-          className="relative mb-3 break-inside-avoid w-full rounded-xl overflow-hidden ring-1 ring-white/10 hover:ring-amber-300/70 transition-shadow group text-left bg-white/[0.04]"
+          className="relative mb-4 break-inside-avoid w-full rounded-[6px] overflow-hidden group text-left bg-white/[0.03]"
           aria-label={`Zoom photo from ${p.label}`}
         >
           {p.url ? (
@@ -421,8 +425,8 @@ const PhotoGallery: React.FC<Props> = ({ userId, isDemo, year }) => {
               <span className="text-white/80 text-xs font-bold px-3 text-center">{p.label}</span>
             </span>
           )}
-          <span className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end px-3 pb-2 pointer-events-none">
-            <span className="text-white text-[11px] font-bold">{p.label} 🔍</span>
+          <span className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/65 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end px-3.5 pb-2.5 pointer-events-none">
+            <span className="text-[#F3ECDC] text-sm italic" style={serif}>{p.label} — tap to zoom</span>
           </span>
         </motion.button>
       ))}
@@ -436,13 +440,13 @@ const PhotoGallery: React.FC<Props> = ({ userId, isDemo, year }) => {
         const monthPhotos = photos.filter((p) => p.monthIdx === mi);
         return (
           <section key={name} className="[content-visibility:auto]">
-            <div className="flex items-baseline gap-2.5 mb-2.5">
-              <h4 className="text-lg font-black text-white" style={{ fontFamily: "Georgia, serif" }}>{name}</h4>
-              <span className="text-[10px] font-black tracking-widest uppercase text-amber-300/80">{monthPhotos.length} photo{monthPhotos.length === 1 ? "" : "s"}</span>
-              <span className="flex-1 h-px bg-white/10" />
+            <div className="flex items-baseline gap-3 mb-3">
+              <h4 className="text-2xl" style={{ ...serif, color: IVORY }}>{name}</h4>
+              <span className="text-[9px] font-bold tracking-[0.28em] uppercase" style={{ color: `${GOLD}B3` }}>{monthPhotos.length} photograph{monthPhotos.length === 1 ? "" : "s"}</span>
+              <span className="flex-1 h-px bg-white/10 translate-y-[-2px]" />
             </div>
             {monthPhotos.length ? (
-              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
                 {monthPhotos.map((p) => {
                   const flatIdx = indexById.get(p.id) ?? 0;
                   return (
@@ -450,7 +454,7 @@ const PhotoGallery: React.FC<Props> = ({ userId, isDemo, year }) => {
                       key={p.id}
                       whileTap={{ scale: 0.95 }}
                       onClick={() => openPhoto(flatIdx)}
-                      className="relative aspect-square rounded-lg overflow-hidden ring-1 ring-white/10 hover:ring-amber-300/70 transition group bg-white/[0.04]"
+                      className="relative aspect-square rounded-[6px] overflow-hidden group bg-white/[0.03]"
                       aria-label={`Zoom photo from ${p.label}`}
                       title={`${p.label} — tap to zoom 🔍`}
                     >
@@ -464,7 +468,7 @@ const PhotoGallery: React.FC<Props> = ({ userId, isDemo, year }) => {
                 })}
               </div>
             ) : (
-              <p className="text-white/30 text-xs italic py-1">No photos shared this month — yet 🌙</p>
+              <p className="text-white/28 text-sm italic py-1" style={serif}>No photographs this month — yet.</p>
             )}
           </section>
         );
@@ -484,16 +488,16 @@ const PhotoGallery: React.FC<Props> = ({ userId, isDemo, year }) => {
             whileHover={{ rotate: 0, scale: 1.06, zIndex: 10 }}
             animate={{ rotate: rot }}
             onClick={() => openPhoto(i)}
-            className="relative w-[138px] sm:w-[168px] bg-[#fdfaf3] p-2 pb-2.5 shadow-[0_16px_36px_-12px_rgba(0,0,0,0.75)] rounded-[3px]"
+            className="relative w-[140px] sm:w-[172px] bg-[#FFFEF9] p-2.5 pb-3 shadow-[0_20px_38px_-14px_rgba(0,0,0,0.6)] rounded-[2px]"
             aria-label={`Zoom polaroid from ${p.label}`}
           >
-            <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-12 h-4 bg-amber-100/70 -rotate-3 rounded-[1px] z-10" />
+            <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-14 h-[18px] bg-[#E9D9A8]/85 -rotate-2 rounded-[1px] z-10 shadow-sm" />
             {p.url ? (
               <SmartImg url={p.url} width={400} className="w-full aspect-square object-cover block" />
             ) : (
               <span className={`w-full aspect-square bg-gradient-to-br ${p.grad} flex items-center justify-center text-5xl`}>{p.emoji}</span>
             )}
-            <span className="block text-slate-600 text-[11px] text-center mt-2 truncate" style={{ fontFamily: "'Segoe Script', 'Comic Sans MS', cursive" }}>{p.shortLabel}</span>
+            <span className="block text-stone-600 text-[13px] text-center mt-2.5 truncate italic" style={serif}>{p.shortLabel}</span>
           </motion.button>
         );
       })}
@@ -510,18 +514,21 @@ const PhotoGallery: React.FC<Props> = ({ userId, isDemo, year }) => {
   return (
     <div>
       {/* header */}
-      <div className="flex items-end justify-between gap-3 flex-wrap">
+      <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <h3 className="text-2xl font-black text-white flex items-center gap-2"><Camera size={22} className="text-amber-300" /> {year} in Photos</h3>
-          <p className="text-white/55 text-sm mt-1">Every day of {year}, in one screen. Tap any photo to zoom in 🔍</p>
+          <p className="text-[10px] font-bold tracking-[0.38em] uppercase" style={{ color: GOLD }}>The Photo Archive</p>
+          <h3 className="mt-2.5 text-4xl leading-none" style={{ ...serif, color: IVORY }}>
+            <span className="italic" style={{ color: GOLD }}>365</span> days of us
+          </h3>
+          <p className="mt-2.5 italic text-[15px] text-white/50" style={serif}>Every photograph from {year} — tap any image to hold it close.</p>
         </div>
-        <span className="text-[11px] font-black tracking-widest uppercase text-white/50 tabular-nums">
-          {loading ? "loading…" : `${photos.length} photos · ${daysWithPhotos} day${daysWithPhotos === 1 ? "" : "s"}`}
+        <span className="text-[10px] font-bold tracking-[0.3em] uppercase text-white/40 tabular-nums pb-1">
+          {loading ? "…developing" : `${photos.length} photographs · ${daysWithPhotos} day${daysWithPhotos === 1 ? "" : "s"}`}
         </span>
       </div>
 
-      {/* view switcher */}
-      <div className="flex gap-1 p-1 mt-4 rounded-2xl bg-white/[0.07] backdrop-blur-xl border border-white/15 overflow-x-auto" role="tablist" aria-label="Gallery view">
+      {/* view switcher — quiet underline tabs */}
+      <div className="flex gap-6 sm:gap-8 mt-8 border-b border-white/10 overflow-x-auto" role="tablist" aria-label="Gallery view">
         {VIEWS.map((v) => {
           const active = view === v.id;
           return (
@@ -530,10 +537,10 @@ const PhotoGallery: React.FC<Props> = ({ userId, isDemo, year }) => {
               role="tab"
               aria-selected={active}
               onClick={() => setView(v.id)}
-              className={`relative flex-1 min-w-[86px] h-10 rounded-xl flex items-center justify-center gap-1.5 text-xs sm:text-sm font-black transition-colors ${active ? "text-white" : "text-white/55 hover:text-white/85"}`}
+              className={`relative flex items-center gap-1.5 whitespace-nowrap pb-3 pt-1 text-[11px] font-bold tracking-[0.22em] uppercase transition-colors ${active ? "text-[#F3ECDC]" : "text-white/40 hover:text-white/75"}`}
             >
-              {active && <motion.span layoutId="galleryTab" className="absolute inset-0 rounded-xl bg-gradient-to-r from-amber-500/90 to-rose-500/90 shadow-lg shadow-rose-950/40" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
-              <span className="relative flex items-center gap-1.5">{v.icon}{v.label}</span>
+              {v.icon}{v.label}
+              {active && <motion.span layoutId="galleryUnderline" className="absolute -bottom-px left-0 right-0 h-[2px] rounded-full" style={{ background: GOLD }} transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
             </button>
           );
         })}
@@ -541,14 +548,14 @@ const PhotoGallery: React.FC<Props> = ({ userId, isDemo, year }) => {
 
       {/* empty real-gallery hint */}
       {!loading && photos.length === 0 && (
-        <div className="mt-4 rounded-2xl bg-white/[0.06] border border-white/12 px-4 py-3.5 text-sm text-white/70 flex items-center gap-2.5">
-          <Camera size={16} className="text-amber-300 shrink-0" />
-          <span>No photos shared in {year} yet — send a photo in your chats and it will appear here, day by day 📸</span>
+        <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3.5 flex items-center gap-3">
+          <Camera size={16} className="shrink-0" style={{ color: GOLD }} />
+          <span className="italic text-[15px] text-white/60" style={serif}>No photographs in {year} yet — send one in your chats and it will find its day here.</span>
         </div>
       )}
 
       {/* active view */}
-      <div className="mt-5 rounded-[1.5rem] bg-black/35 backdrop-blur-xl border border-white/12 px-3.5 sm:px-5 py-5">
+      <div className="mt-8">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={view}

@@ -674,11 +674,8 @@ const YearMovie: React.FC<Props> = ({ data, userId, isDemo, onClose }) => {
       {!started ? (
         /* ── POSTER / PRE-SHOW ── */
         <div className="absolute inset-0 flex items-center justify-center px-5" style={{ background: "linear-gradient(170deg,#020617 0%,#1e1b4b 45%,#831843 100%)" }}>
-          <motion.div initial={{ opacity: 0, y: 26, rotate: -1 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ type: "spring", stiffness: 110, damping: 18 }} className="relative w-full max-w-sm rounded-[1.25rem] border-2 border-amber-200/50 px-6 py-8 text-center shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]" style={{ background: "linear-gradient(170deg,#150b2e 0%,#3b0764 55%,#500724 100%)" }}>
-            <div className="absolute inset-2 rounded-[1rem] border border-amber-100/25 pointer-events-none" />
-            <div className="flex justify-between px-1 pb-3" aria-hidden="true">
-              {Array.from({ length: 9 }).map((_, i) => <span key={i} className="h-2.5 w-4 rounded-[3px] bg-white/60" />)}
-            </div>
+          <motion.div initial={{ opacity: 0, y: 26, rotate: -1 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ type: "spring", stiffness: 110, damping: 18 }} className="relative w-full max-w-sm rounded-[10px] border border-white/10 px-6 py-9 text-center shadow-[0_40px_90px_-28px_rgba(0,0,0,0.95)]" style={{ background: "linear-gradient(180deg,#18121C 0%,#120E14 55%,#0C0A10 100%)" }}>
+            <div className="absolute inset-2.5 rounded-[6px] border border-white/[0.07] pointer-events-none" />
             <p className="text-amber-200/80 text-[10px] font-bold tracking-[0.35em] uppercase">★ Official Selection ★ Best Couple {year} ★</p>
             <p className="text-white/60 text-[11px] tracking-[0.3em] uppercase mt-5" style={serif}>Of You Pictures presents</p>
             <h2 className="text-5xl font-black text-white mt-2 leading-none" style={serif}>OUR {year}</h2>
@@ -686,15 +683,12 @@ const YearMovie: React.FC<Props> = ({ data, userId, isDemo, onClose }) => {
             <p className="text-white/70 text-sm mt-5 italic" style={serif}>“Based on a true love story”</p>
             <p className="text-white/45 text-xs mt-2">Starring {data.mine?.name ?? "You"} & {data.theirs?.name ?? "Your Love"}</p>
             {isDemo && <p className="text-[11px] text-amber-200/75 mt-3 bg-white/10 rounded-full px-3 py-1 inline-block">Demo preview — sign in for your real film</p>}
-            <button onClick={() => { setStarted(true); setPlaying(true); setElapsed(0); }} className="mt-7 inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-rose-500 px-7 py-3.5 text-white font-black text-base shadow-lg shadow-rose-950/60 active:scale-95 transition">
-              <Play size={19} className="fill-white" /> Watch Trailer
+            <button onClick={() => { setStarted(true); setPlaying(true); setElapsed(0); }} className="mt-7 inline-flex items-center gap-2.5 rounded-full bg-[#EDE6D6] px-7 py-3.5 text-stone-900 text-xs font-black tracking-[0.22em] uppercase shadow-lg shadow-black/40 active:scale-95 transition">
+              <Play size={15} className="fill-stone-900" /> Watch Trailer
             </button>
             <div className="flex items-center justify-center gap-2 mt-5">
-              <span className="rounded-md border border-white/40 px-2 py-0.5 text-[10px] font-black text-white/85">PG</span>
-              <span className="text-white/45 text-[11px]">Pure Love · Runtime {fmt(total)} · {scenes.length} scenes from your real year</span>
-            </div>
-            <div className="flex justify-between px-1 pt-3" aria-hidden="true">
-              {Array.from({ length: 9 }).map((_, i) => <span key={i} className="h-2.5 w-4 rounded-[3px] bg-white/60" />)}
+              <span className="rounded-md border border-white/30 px-2 py-0.5 text-[10px] font-black text-white/70">PG</span>
+              <span className="text-white/40 text-[11px]">Pure Love · Runtime {fmt(total)} · {scenes.length} scenes from your real year</span>
             </div>
           </motion.div>
         </div>

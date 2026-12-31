@@ -43,7 +43,9 @@ to gradient milestone tiles when signed out / no photos yet.
 
 ## 📸 365-Day Photo Gallery (`PhotoGallery`)
 Every photo shared during the year, in one screen, below the poster — with
-four switchable views (animated tab pill):
+four switchable views (quiet underline tabs). The page and gallery use a warm
+editorial style: near-black warm ground, ivory serif type, one muted gold
+accent, hairline rules, real-poster billing-block typography:
 - **365 Days** — GitHub-style calendar heatmap: all 365 day-cells at once,
   photo thumbnail on days with photos (badge `+n` for extra photos), faint
   dot on quiet days, month labels on top
