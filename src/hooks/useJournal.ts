@@ -251,6 +251,7 @@ export function useJournalStyles(userId: string | undefined) {
         title: clean.title,
         caption: clean.caption,
         mood: clean.mood,
+        highlights: clean.highlights ?? [],
         updated_by: userId ?? null,
         updated_at: new Date().toISOString(),
       });
@@ -261,7 +262,21 @@ export function useJournalStyles(userId: string | undefined) {
     [userId, qc],
   );
 
-  return { styleFor, hasStyle, saveStyle, synced };
+  const applyStyle = useCallback(
+    (day: string, patch: Partial<JournalDayStyle>) => {
+      setStyles((prev) => {
+        const base = prev[day] ?? { ...DEFAULT_STYLE };
+        const merged = normalizeStyle({ ...base, ...patch });
+        const next = { ...prev, [day]: merged };
+        writeLocal(next);
+        return next;
+      });
+      qc.invalidateQueries({ queryKey: ["journal", "styles"] });
+    },
+    [qc],
+  );
+
+  return { styleFor, hasStyle, saveStyle, applyStyle, synced };
 }
 
 /* ───────────────────────── font preference ───────────────────────── */

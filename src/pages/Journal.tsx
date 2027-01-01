@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Dices, Loader2, Palette, Type } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Dices, Loader2, Palette, Sparkles, Type } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAiMemory } from "@/hooks/useAiMemory";
 import { useBookmarks } from "@/hooks/useBookmarks";
@@ -61,7 +62,7 @@ const JournalView: React.FC<{ userId: string }> = ({ userId }) => {
   const { prefs: fontPrefs, setFont } = useJournalFont();
   const font = useMemo(() => resolveFont(fontPrefs), [fontPrefs]);
   const [fontOpen, setFontOpen] = useState(false);
-  const { styleFor, hasStyle, saveStyle } = useJournalStyles(userId);
+  const { styleFor, hasStyle, saveStyle, applyStyle } = useJournalStyles(userId);
   const { memories } = useAiMemory();
   const { bookmarks } = useBookmarks();
 
@@ -74,6 +75,7 @@ const JournalView: React.FC<{ userId: string }> = ({ userId }) => {
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [draft, setDraft] = useState<JournalDayStyle | null>(null);
   const [saving, setSaving] = useState(false);
+  const [writingChapter, setWritingChapter] = useState(false);
 
   /* ───── stage sizing: logical canvas → scaled to fit ───── */
   const stageRef = useRef<HTMLDivElement>(null);
@@ -132,10 +134,10 @@ const JournalView: React.FC<{ userId: string }> = ({ userId }) => {
         facts.push(e.highlight.note || (e.text.length > 48 ? `${e.text.slice(0, 46)}…` : e.text));
       }
     }
-    const uniq = [...new Set(facts.map((f) => f.trim()).filter(Boolean))].slice(0, 3);
-
     const summary = dayMap.get(currentDay);
     const styleBase = hasStyle(currentDay) ? styleFor(currentDay) : { ...DEFAULT_STYLE, accent: autoAccent(currentDay) };
+    const aiHighlights = Array.isArray(styleBase.highlights) ? styleBase.highlights : [];
+    const uniq = [...new Set([...aiHighlights, ...facts].map((f) => f.trim()).filter(Boolean))].slice(0, 3);
     const ctx: DayContext = {
       dayKey: currentDay, style: styleBase, facts: uniq,
       messageCount: summary?.count ?? blocks.length, photoCount: summary?.photos ?? 0,
@@ -271,6 +273,31 @@ const JournalView: React.FC<{ userId: string }> = ({ userId }) => {
     toast.success("Page decorated ✨", synced ? undefined : { description: "Saved on this device — apply the journal migration to sync it with your partner." });
   };
 
+  const handleWriteChapter = async () => {
+    if (!currentDay || writingChapter) return;
+    setWritingChapter(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-journal-chapter", {
+        body: { day: currentDay },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      applyStyle(currentDay, {
+        title: data?.title ?? null,
+        caption: data?.caption ?? null,
+        mood: data?.mood ?? null,
+        highlights: Array.isArray(data?.highlights) ? data.highlights : [],
+      });
+      toast.success(data?.title ? `Chapter: "${data.title}"` : "Chapter saved", {
+        description: data?.caption || "Saved to your shared journal and Year Movie.",
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not write this chapter right now.");
+    } finally {
+      setWritingChapter(false);
+    }
+  };
+
   /* ───── render ───── */
   const spreadKey = view.type === "day" ? `${view.day}:${pageIdx}:${mode}` : view.type;
   const pages = dayData?.pages ?? [];
@@ -357,10 +384,26 @@ const JournalView: React.FC<{ userId: string }> = ({ userId }) => {
         {view.type !== "cover" && (
           <>
             {view.type === "day" && (
-              <button type="button" onClick={startCustomize} disabled={!dayData} aria-label="Decorate this day"
-                className="flex items-center gap-1.5 rounded-full bg-card/80 px-3 py-2 text-xs font-semibold text-foreground shadow-sm backdrop-blur hover:bg-card disabled:opacity-50">
-                <Palette className="h-4 w-4 text-primary" /> <span className="hidden sm:inline">Decorate</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={handleWriteChapter}
+                  disabled={!dayData || writingChapter}
+                  aria-label="Write AI chapter title and highlights"
+                  className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-2 text-xs font-semibold text-foreground shadow-sm transition-transform active:scale-95 disabled:opacity-50"
+                >
+                  {writingChapter ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                  ) : (
+                    <Sparkles className="h-4 w-4 text-primary" />
+                  )}
+                  <span className="hidden sm:inline">{writingChapter ? "Writing…" : "Chapter"}</span>
+                </button>
+                <button type="button" onClick={startCustomize} disabled={!dayData} aria-label="Decorate this day"
+                  className="flex items-center gap-1.5 rounded-full bg-card/80 px-3 py-2 text-xs font-semibold text-foreground shadow-sm backdrop-blur hover:bg-card disabled:opacity-50">
+                  <Palette className="h-4 w-4 text-primary" /> <span className="hidden sm:inline">Decorate</span>
+                </button>
+              </>
             )}
             <button type="button" onClick={() => setFontOpen(true)} aria-label="Change journal font"
               className="rounded-full bg-card/80 p-2 shadow-sm backdrop-blur hover:bg-card"><Type className="h-5 w-5" /></button>

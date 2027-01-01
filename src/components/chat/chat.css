@@ -1,9 +1,20 @@
 /* Chat section — fluid motion, micro-interactions, gestures & mobile responsiveness */
 
+html.chat-viewport-lock,
+body.chat-viewport-lock {
+  overflow: hidden;
+  overscroll-behavior: none;
+  height: 100%;
+}
+
 .chat-shell {
   --chat-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --chat-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
-  height: 100dvh;
+  position: fixed;
+  top: var(--chat-vv-top, 0px);
+  left: 0;
+  right: 0;
+  width: 100%;
   height: var(--chat-vh, 100dvh);
   overscroll-behavior: none;
   overflow: hidden;
@@ -38,6 +49,11 @@
   }
 }
 
+/* When the software keyboard is open, drop safe-area bottom inset so no blank strip sits above the keyboard on iOS */
+.chat-shell[data-kb="open"] .chat-composer-bar {
+  padding-bottom: 0.5rem;
+}
+
 .chat-scroll-pane {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -62,8 +78,8 @@
   display: none;
 }
 
-/* Skip offscreen message layout/paint for silky long-thread scrolling */
-.chat-row {
+/* Only skip layout/paint for older scrolled-away rows; newest rows stay visible so scrollHeight never jumps or shows blank gaps on mobile */
+.chat-row-far {
   content-visibility: auto;
   contain-intrinsic-size: 0 58px;
 }

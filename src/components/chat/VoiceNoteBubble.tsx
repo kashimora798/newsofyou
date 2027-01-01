@@ -1,23 +1,28 @@
 /**
  * VoiceNoteBubble
  *
- * Custom audio player for voice_note messages.
- * Shows: play/pause button, animated waveform, elapsed/total time.
- * Does NOT use native <audio> controls.
+ * Custom audio player for voice_note messages with collapsible Gemini transcript.
  */
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { motion } from "framer-motion";
-import { Play, Pause } from "lucide-react";
+import { Play, Pause, FileText, Loader2, ChevronDown, ChevronUp } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 const BARS = 24;
+const BAR_HEIGHTS = [
+  0.4, 0.7, 1, 0.8, 0.5, 0.9, 0.6, 1, 0.7, 0.4,
+  0.8, 1, 0.6, 0.9, 0.5, 0.7, 1, 0.8, 0.4, 0.6,
+  0.9, 0.7, 0.5, 0.8,
+];
 
 interface VoiceNoteBubbleProps {
+  messageId?: string;
+  initialTranscript?: string | null;
   src: string;
   mimeType?: string;
-  /** Duration in seconds captured at record time (fallback) */
   recordedDuration?: number;
   isOwn: boolean;
+  isSecret?: boolean;
 }
 
 function formatTime(s: number): string {
@@ -28,36 +33,51 @@ function formatTime(s: number): string {
 }
 
 export const VoiceNoteBubble: React.FC<VoiceNoteBubbleProps> = ({
+  messageId,
+  initialTranscript,
   src,
   mimeType,
   recordedDuration,
   isOwn,
+  isSecret = false,
 }) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [duration, setDuration] = useState(recordedDuration ?? 0);
-  const [progress, setProgress] = useState(0); // 0–1
+  const [progress, setProgress] = useState(0);
   const rafRef = useRef<number | null>(null);
 
-  // Build audio element once
+  const [transcript, setTranscript] = useState<string | null>(initialTranscript ?? null);
+  const [showTranscript, setShowTranscript] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const [transcribeErr, setTranscribeErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialTranscript && !transcript) setTranscript(initialTranscript);
+  }, [initialTranscript, transcript]);
+
   useEffect(() => {
     const audio = new Audio(src);
     if (mimeType) audio.setAttribute("type", mimeType);
     audioRef.current = audio;
 
-    audio.addEventListener("loadedmetadata", () => {
+    const onMeta = () => {
       if (isFinite(audio.duration)) setDuration(audio.duration);
-    });
-    audio.addEventListener("ended", () => {
+    };
+    const onEnded = () => {
       setPlaying(false);
       setElapsed(0);
       setProgress(0);
-    });
+    };
+    audio.addEventListener("loadedmetadata", onMeta);
+    audio.addEventListener("ended", onEnded);
     audio.load();
 
     return () => {
       audio.pause();
+      audio.removeEventListener("loadedmetadata", onMeta);
+      audio.removeEventListener("ended", onEnded);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
   }, [src, mimeType]);
@@ -72,7 +92,8 @@ export const VoiceNoteBubble: React.FC<VoiceNoteBubbleProps> = ({
     if (!audio.paused) rafRef.current = requestAnimationFrame(tick);
   }, [duration]);
 
-  const togglePlay = useCallback(() => {
+  const togglePlay = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
     const audio = audioRef.current;
     if (!audio) return;
     if (audio.paused) {
@@ -87,8 +108,8 @@ export const VoiceNoteBubble: React.FC<VoiceNoteBubbleProps> = ({
     }
   }, [tick]);
 
-  // Scrub on bar click
   const handleScrub = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.stopPropagation();
     const audio = audioRef.current;
     if (!audio) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -99,63 +120,114 @@ export const VoiceNoteBubble: React.FC<VoiceNoteBubbleProps> = ({
     setElapsed(ratio * dur);
   };
 
-  const accent = isOwn ? "bg-white/70" : "bg-primary/70";
-  const accentFill = isOwn ? "bg-white" : "bg-primary";
-  const textColor = isOwn ? "text-white/70" : "text-muted-foreground";
-  const btnBg = isOwn
-    ? "bg-white/20 hover:bg-white/30 text-white"
-    : "bg-primary/10 hover:bg-primary/20 text-primary";
+  const handleTranscriptToggle = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (transcript) {
+      setShowTranscript((v) => !v);
+      return;
+    }
+    if (!messageId || transcribing || isSecret || messageId.startsWith("tmp_")) return;
+    setTranscribing(true);
+    setTranscribeErr(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-transcribe-voice", {
+        body: { messageId },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (data?.transcript) {
+        setTranscript(data.transcript);
+        setShowTranscript(true);
+      }
+    } catch (err: unknown) {
+      setTranscribeErr(err instanceof Error ? err.message : "Could not transcribe.");
+    } finally {
+      setTranscribing(false);
+    }
+  };
+
+  const accent = isOwn ? "bg-foreground/25" : "bg-primary/25";
+  const accentFill = isOwn ? "bg-primary" : "bg-primary";
 
   return (
-    <div className="flex items-center gap-2.5 min-w-[180px] max-w-[240px]">
-      {/* Play / Pause */}
-      <motion.button
-        whileTap={{ scale: 0.88 }}
-        onClick={togglePlay}
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${btnBg}`}
-        aria-label={playing ? "Pause" : "Play"}
-      >
-        {playing ? (
-          <Pause className="h-4 w-4" />
-        ) : (
-          <Play className="h-4 w-4 ml-0.5" />
-        )}
-      </motion.button>
-
-      <div className="flex-1 flex flex-col gap-1 min-w-0">
-        {/* Waveform scrubber */}
-        <div
-          className="flex items-center gap-[2px] h-6 cursor-pointer"
-          onClick={handleScrub}
+    <div className="min-w-[196px] max-w-[260px]">
+      <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={togglePlay}
+          className="chat-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
+          aria-label={playing ? "Pause voice note" : "Play voice note"}
         >
-          {Array.from({ length: BARS }).map((_, i) => {
-            const barProgress = i / BARS;
-            const filled = barProgress <= progress;
-            // Vary bar heights for a natural waveform look
-            const heights = [0.4, 0.7, 1, 0.8, 0.5, 0.9, 0.6, 1, 0.7, 0.4,
-                             0.8, 1, 0.6, 0.9, 0.5, 0.7, 1, 0.8, 0.4, 0.6,
-                             0.9, 0.7, 0.5, 0.8];
-            const h = (heights[i % heights.length] ?? 0.5) * 100;
-            return (
-              <motion.div
-                key={i}
-                className={`w-[3px] rounded-full transition-colors duration-100 ${
-                  filled ? accentFill : accent
-                }`}
-                animate={playing && filled ? { scaleY: [0.8, 1.1, 0.8] } : {}}
-                transition={{ repeat: Infinity, duration: 0.5, delay: i * 0.02 }}
-                style={{ height: `${h}%`, originY: "center" }}
-              />
-            );
-          })}
-        </div>
+          {playing ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4" />}
+        </button>
 
-        {/* Time */}
-        <div className={`flex justify-between text-[10px] font-mono tabular-nums ${textColor}`}>
-          <span>{formatTime(elapsed)}</span>
-          <span>{formatTime(duration)}</span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div
+            className="flex h-6 cursor-pointer items-center gap-[2px]"
+            onClick={handleScrub}
+          >
+            {Array.from({ length: BARS }).map((_, i) => {
+              const filled = i / BARS <= progress;
+              const h = (BAR_HEIGHTS[i % BAR_HEIGHTS.length] ?? 0.5) * 100;
+              return (
+                <div
+                  key={i}
+                  className={`w-[3px] rounded-full ${filled ? accentFill : accent}`}
+                  style={{
+                    height: `${h}%`,
+                    transition: "background-color 120ms ease",
+                  }}
+                />
+              );
+            })}
+          </div>
+
+          <div className="flex items-center justify-between text-[10.5px] text-muted-foreground tabular-nums">
+            <span>{formatTime(elapsed)}</span>
+            <span>{formatTime(duration)}</span>
+          </div>
         </div>
       </div>
+
+      {/* Collapsible Transcript pill */}
+      {messageId && !isSecret && !messageId.startsWith("tmp_") && (
+        <div className="mt-2">
+          <button
+            type="button"
+            onClick={handleTranscriptToggle}
+            disabled={transcribing}
+            className="chat-btn inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card/85 px-2.5 py-1 text-[11px] font-medium text-foreground disabled:opacity-60"
+          >
+            {transcribing ? (
+              <>
+                <Loader2 className="h-3 w-3 animate-spin text-primary" />
+                Transcribing…
+              </>
+            ) : transcript ? (
+              <>
+                <FileText className="h-3 w-3 text-primary" strokeWidth={1.85} />
+                {showTranscript ? "Hide transcript" : "Transcript"}
+                {showTranscript ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+              </>
+            ) : (
+              <>
+                <FileText className="h-3 w-3 text-muted-foreground" strokeWidth={1.85} />
+                Transcribe
+              </>
+            )}
+          </button>
+
+          {transcribeErr && (
+            <p className="mt-1 text-[11px] text-destructive">{transcribeErr}</p>
+          )}
+
+          {showTranscript && transcript && (
+            <p className="chat-panel-in mt-1.5 rounded-xl border border-border/70 bg-card px-2.5 py-2 text-[12.5px] leading-relaxed text-foreground select-text">
+              {transcript}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 };

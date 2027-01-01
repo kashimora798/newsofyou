@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
 export type MemoryCategory = "likes" | "dislikes" | "important" | "date" | "other";
+export type ComposeMode = "improve" | "softer" | "shorten" | "playful" | "to_english" | "to_hinglish";
 
 export interface AiMemory {
   id: string;
@@ -12,13 +13,16 @@ export interface AiMemory {
   category: MemoryCategory;
   source: "manual" | "auto";
   confidence: number;
+  source_message_id?: string | null;
   created_at: string;
 }
 
-/**
- * Shared memory store about both partners. Facts are captured manually
- * ("Remember this") or extracted from chat via the ai-memory-extract function.
- */
+export interface MemoryContradiction {
+  ids: [string, string];
+  reason: string;
+  kind: "conflict" | "duplicate";
+}
+
 export function useAiMemory() {
   const { user } = useAuth();
   const [memories, setMemories] = useState<AiMemory[]>([]);
@@ -33,11 +37,12 @@ export function useAiMemory() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { fetchMemories(); }, [fetchMemories]);
+  useEffect(() => {
+    void fetchMemories();
+  }, [fetchMemories]);
 
-  // Manually remember a fact about someone (defaults to the partner).
   const remember = useCallback(
-    async (fact: string, subjectUserId: string, category: MemoryCategory = "other") => {
+    async (fact: string, subjectUserId: string, category: MemoryCategory = "other", sourceMessageId?: string) => {
       if (!user) return { error: new Error("Not signed in") };
       const { error } = await (supabase as any).from("ai_memories").insert({
         owner_user_id: user.id,
@@ -46,8 +51,9 @@ export function useAiMemory() {
         category,
         source: "manual",
         confidence: 1.0,
+        source_message_id: sourceMessageId ?? null,
       });
-      if (!error) fetchMemories();
+      if (!error) void fetchMemories();
       return { error };
     },
     [user, fetchMemories],
@@ -56,29 +62,60 @@ export function useAiMemory() {
   const forget = useCallback(
     async (id: string) => {
       await (supabase as any).from("ai_memories").delete().eq("id", id);
-      fetchMemories();
+      setMemories((prev) => prev.filter((m) => m.id !== id));
+    },
+    [],
+  );
+
+  const autoExtract = useCallback(
+    async (partnerId: string | undefined) => {
+      const { data, error } = await supabase.functions.invoke("ai-memory-extract", {
+        body: { partnerId },
+      });
+      if (!error) void fetchMemories();
+      return { added: (data as { added?: number } | null)?.added ?? 0, error };
     },
     [fetchMemories],
   );
 
-  // Trigger the auto-extraction pass on the server.
-  const autoExtract = useCallback(async (partnerId: string | undefined) => {
-    const { data, error } = await supabase.functions.invoke("ai-memory-extract", {
-      body: { partnerId },
-    });
-    if (!error) fetchMemories();
-    return { added: (data as any)?.added ?? 0, error };
-  }, [fetchMemories]);
+  const auditContradictions = useCallback(async (): Promise<{
+    contradictions: MemoryContradiction[];
+    checked: number;
+    error: Error | null;
+  }> => {
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-memory-audit");
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return {
+        contradictions: (data?.contradictions ?? []) as MemoryContradiction[],
+        checked: Number(data?.checked ?? 0),
+        error: null,
+      };
+    } catch (e: unknown) {
+      return {
+        contradictions: [],
+        checked: 0,
+        error: e instanceof Error ? e : new Error("Audit failed"),
+      };
+    }
+  }, []);
 
-  return { memories, loading, remember, forget, autoExtract, refetch: fetchMemories };
+  return { memories, loading, remember, forget, autoExtract, auditContradictions, refetch: fetchMemories };
 }
 
-/** Ask the assistant to improve a draft message to the partner. */
-export async function fetchComposeHelp(draft: string, partnerId: string | undefined) {
+/** Rewrite or suggest a draft message using optional tone/translation modes. */
+export async function fetchComposeHelp(
+  draft: string,
+  partnerId: string | undefined,
+  mode: ComposeMode = "improve",
+) {
   const { data, error } = await supabase.functions.invoke("ai-compose-help", {
-    body: { draft, partnerId },
+    body: { draft, partnerId, mode },
   });
   if (error) return { suggestion: null as string | null, error };
-  if ((data as any)?.error) return { suggestion: null as string | null, error: new Error((data as any).error) };
-  return { suggestion: ((data as any)?.suggestion ?? null) as string | null, error: null };
+  if ((data as { error?: string } | null)?.error) {
+    return { suggestion: null as string | null, error: new Error((data as { error: string }).error) };
+  }
+  return { suggestion: ((data as { suggestion?: string } | null)?.suggestion ?? null) as string | null, error: null };
 }

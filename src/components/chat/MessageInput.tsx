@@ -12,7 +12,10 @@ import {
   Flame,
   Handshake,
   Image as ImageIcon,
+  Sparkles,
+  Loader2,
 } from "lucide-react";
+import type { ComposeMode } from "@/hooks/useAiMemory";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadMedia } from "@/lib/mediaStorage";
 import { IMAGE_PRESETS } from "@/lib/mediaCompression";
@@ -41,7 +44,7 @@ interface MessageInputProps {
   onCancelReply: () => void;
   onOpenLetter?: () => void;
   onOpenProposal?: () => void;
-  onComposeHelp?: (draft: string) => Promise<string | null>;
+  onComposeHelp?: (draft: string, mode?: ComposeMode) => Promise<string | null>;
   placeholder?: string;
   secretPlaceholder?: string;
   sendLabel?: string;
@@ -62,11 +65,13 @@ const MessageInput: React.FC<MessageInputProps> = ({
   onCancelReply,
   onOpenLetter,
   onOpenProposal,
+  onComposeHelp,
   placeholder = "Message",
   secretPlaceholder = "Write a secret message…",
   useHandwritingFont = false,
   customFontSize,
 }) => {
+  const [composeModeBusy, setComposeModeBusy] = useState<ComposeMode | null>(null);
   const [text, setText] = useState(() => {
     try {
       return sessionStorage.getItem(DRAFT_KEY) ?? "";
@@ -90,8 +95,15 @@ const MessageInput: React.FC<MessageInputProps> = ({
   const adjustHeight = useCallback(() => {
     const el = textareaRef.current;
     if (!el) return;
+    if (!el.value) {
+      if (el.style.height !== "") el.style.height = "";
+      el.style.overflowY = "hidden";
+      return;
+    }
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+    const next = Math.min(el.scrollHeight, 120);
+    el.style.height = `${next}px`;
+    el.style.overflowY = el.scrollHeight > 120 ? "auto" : "hidden";
   }, []);
 
   useEffect(() => {
@@ -263,8 +275,11 @@ const MessageInput: React.FC<MessageInputProps> = ({
     setSecretMode(false);
     onCancelReply();
     closePanels();
-    if (textareaRef.current) textareaRef.current.style.height = "auto";
-    textareaRef.current?.focus();
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "";
+      textareaRef.current.style.overflowY = "hidden";
+    }
+    textareaRef.current?.focus({ preventScroll: true });
 
     let error: unknown = null;
     if (photos.length > 0 && onSendImages) {
@@ -551,10 +566,53 @@ const MessageInput: React.FC<MessageInputProps> = ({
                         haptic.tap();
                         setSecretMode((v) => !v);
                         closePanels();
-                        textareaRef.current?.focus();
+                        textareaRef.current?.focus({ preventScroll: true });
                       }}
                     />
                   </div>
+
+                  {onComposeHelp && (
+                    <div className="mt-2.5 border-t border-border pt-2.5">
+                      <div className="mb-1.5 flex items-center gap-1.5 px-1 text-[11.5px] font-medium text-muted-foreground">
+                        <Sparkles className="h-3.5 w-3.5 text-primary" strokeWidth={1.9} />
+                        <span>{text.trim() ? "Rewrite draft" : "Suggest a message"}</span>
+                      </div>
+                      <div className="chat-no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+                        {([
+                          ["softer", "Softer"],
+                          ["shorten", "Shorten"],
+                          ["playful", "Playful"],
+                          ["to_english", "→ English"],
+                          ["to_hinglish", "→ Hinglish"],
+                        ] as Array<[ComposeMode, string]>).map(([modeKey, label]) => {
+                          const busy = composeModeBusy === modeKey;
+                          return (
+                            <button
+                              key={modeKey}
+                              type="button"
+                              disabled={composeModeBusy !== null}
+                              onClick={async () => {
+                                haptic.tap();
+                                setComposeModeBusy(modeKey);
+                                const suggestion = await onComposeHelp(text.trim(), modeKey);
+                                setComposeModeBusy(null);
+                                if (suggestion) {
+                                  setText(suggestion);
+                                  requestAnimationFrame(adjustHeight);
+                                  closePanels();
+                                  textareaRef.current?.focus({ preventScroll: true });
+                                }
+                              }}
+                              className="chat-btn inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1.5 text-[12px] font-medium text-foreground disabled:opacity-55"
+                            >
+                              {busy && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -725,8 +783,9 @@ const MessageInput: React.FC<MessageInputProps> = ({
                     onKeyDown={handleKeyDown}
                     onPaste={handlePaste}
                     placeholder={secretMode ? secretPlaceholder : placeholder}
+                    enterKeyHint="send"
                     rows={1}
-                    className={`max-h-[120px] min-h-[36px] w-0 min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-[7px] text-[16px] sm:text-[15px] leading-[1.35] text-foreground placeholder:text-muted-foreground/75 focus:outline-none scrollbar-thin ${
+                    className={`max-h-[120px] min-h-[36px] w-0 min-w-0 flex-1 resize-none overflow-y-hidden border-0 bg-transparent px-2 py-[7px] text-[16px] sm:text-[15px] leading-[1.35] text-foreground placeholder:text-muted-foreground/75 focus:outline-none scrollbar-thin ${
                       useHandwritingFont ? "font-handwriting" : ""
                     }`}
                     style={

@@ -39,6 +39,8 @@ const Wrapped = lazy(() => import("./pages/Wrapped"));
 const SecretGarden = lazy(() => import("./pages/SecretGarden"));
 const Forest = lazy(() => import("./pages/Forest"));
 const Journal = lazy(() => import("./pages/Journal"));
+const Memories = lazy(() => import("./pages/Memories"));
+const Vault = lazy(() => import("./pages/Vault"));
 const NewYear = lazy(() => import("./pages/NewYear"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -112,6 +114,8 @@ const App = () => (
                     <Route path="/garden" element={<P><SecretGarden /></P>} />
                     <Route path="/forest" element={<P><Forest /></P>} />
                     <Route path="/journal" element={<P><Journal /></P>} />
+                    <Route path="/memories" element={<P><Memories /></P>} />
+                    <Route path="/vault" element={<P><Vault /></P>} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </Suspense>

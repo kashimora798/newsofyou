@@ -1,10 +1,15 @@
 import React, { useState, useRef, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { Check, CheckCheck, Clock, Copy, Reply, SmilePlus, Music, Bookmark, Pin, Brain, Sparkles, MoreHorizontal, Play, X } from "lucide-react";
+import { Check, CheckCheck, Clock, Copy, Reply, SmilePlus, Music, Bookmark, Pin, Brain, Sparkles, MoreHorizontal, Play, X, Bell, CalendarPlus } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { detectMessageIntent } from "@/lib/detectIntent";
+import { toast } from "@/hooks/use-toast";
 import { formatMessageTime, formatFullDate } from "@/lib/dateUtils";
 import { formatMessageContent } from "@/lib/formatMessage";
 import FileBubble from "./FileBubble";
 import LinkPreview from "./LinkPreview";
+import SocialLinkCard from "./SocialLinkCard";
+import { extractSharedLinks } from "@/lib/sharedLinks";
 import EmojiPicker from "./EmojiPicker";
 import ReactionParticles from "./ReactionParticles";
 import SecretMessage from "./SecretMessage";
@@ -22,6 +27,7 @@ import type { Tables } from "@/integrations/supabase/types";
 
 interface MessageBubbleProps {
   message: Tables<"messages">;
+  currentUserId?: string;
   isOwn: boolean;
   fontSize?: string;
   customFontSize?: string;
@@ -45,13 +51,14 @@ interface MessageBubbleProps {
 const SWIPE_THRESHOLD = 60;
 
 const MessageBubble: React.FC<MessageBubbleProps> = ({
-  message, isOwn, fontSize = "medium", customFontSize, isHandwriting = false, reactions = [], replyToMessage, onReply, onReact, onImageClick, onVideoClick, onScrollToMessage, onBookmark, onPin, onTeachAi, onAskCompanion, isPinned, album,
+  message, currentUserId, isOwn, fontSize = "medium", customFontSize, isHandwriting = false, reactions = [], replyToMessage, onReply, onReact, onImageClick, onVideoClick, onScrollToMessage, onBookmark, onPin, onTeachAi, onAskCompanion, isPinned, album,
 }) => {
   const [showReactions, setShowReactions] = useState(false);
   const [showFullEmojiPicker, setShowFullEmojiPicker] = useState(false);
   const [showMsgInfo, setShowMsgInfo] = useState(false);
   const [reactionAnimation, setReactionAnimation] = useState<string | null>(null);
   const [pulseKey, setPulseKey] = useState(0);
+  const [intentSaved, setIntentSaved] = useState(false);
   const bubbleWrapRef = useRef<HTMLDivElement>(null);
   const replyIconRef = useRef<HTMLDivElement>(null);
   const swipeXRef = useRef(0);
@@ -72,6 +79,54 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
     [album]
   );
   const isSending = (message as any).status === "sending";
+  const socialLinks = useMemo(
+    () => (msgType === "text" && !isSending ? extractSharedLinks(message.content) : []),
+    [msgType, isSending, message.content],
+  );
+  const detectedIntent = useMemo(
+    () => (msgType === "text" && !isSending ? detectMessageIntent(message.content, message.created_at) : null),
+    [msgType, isSending, message.content, message.created_at],
+  );
+
+  const handleIntentAction = useCallback(async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!detectedIntent || intentSaved) return;
+    if (detectedIntent.kind === "bookmark") {
+      onBookmark?.(message);
+      setIntentSaved(true);
+      return;
+    }
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      if (detectedIntent.kind === "reminder" && detectedIntent.whenIso) {
+        const { error } = await supabase.from("reminders").insert({
+          user_id: user.id,
+          target_user_id: user.id,
+          title: detectedIntent.title,
+          remind_at: detectedIntent.whenIso,
+        });
+        if (error) throw error;
+        toast({ title: "Reminder created", description: detectedIntent.title });
+        setIntentSaved(true);
+      } else if (detectedIntent.kind === "event" && detectedIntent.eventDate) {
+        const { error } = await supabase.from("shared_events").insert({
+          user_id: user.id,
+          title: detectedIntent.title,
+          event_date: detectedIntent.eventDate,
+        });
+        if (error) throw error;
+        toast({ title: "Added to calendar", description: detectedIntent.eventDate });
+        setIntentSaved(true);
+      }
+    } catch (err: unknown) {
+      toast({
+        title: "Could not save",
+        description: err instanceof Error ? err.message : "Try again",
+        variant: "destructive",
+      });
+    }
+  }, [detectedIntent, intentSaved, message, onBookmark]);
   const jumbo = msgType === "text" && !hasImage && !hasGif && !hasFile && !message.reply_to_id && !hasLinkPreview ? jumboEmojiCount(message.content) : 0;
 
   const fontSizeClass = useMemo(() => {
@@ -635,10 +690,13 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
             </div>
           )}
 
-          {/* Voice Note — custom player */}
+          {/* Voice Note — custom player with collapsible transcript */}
           {msgType === "voice_note" && (message as any).file_url && (
             <div className="mb-1.5">
               <VoiceNoteBubble
+                messageId={message.id}
+                initialTranscript={(message as any).transcript ?? null}
+                isSecret={msgType === "secret"}
                 src={(message as any).file_url}
                 mimeType={(message as any).file_type ?? "audio/webm"}
                 recordedDuration={(message as any).duration ?? 0}
@@ -696,8 +754,25 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
             </div>
           ) : null}
 
+          {/* Rich Pinterest & YouTube Shorts cards */}
+          {socialLinks.length > 0 && (
+            <div className="space-y-1.5">
+              {socialLinks.slice(0, 2).map((link) => (
+                <SocialLinkCard
+                  key={link.url}
+                  link={link}
+                  messageId={message.id}
+                  senderName={isOwn ? "You" : message.username}
+                  sentAtLabel={formatMessageTime(message.created_at ?? "")}
+                  currentUserId={currentUserId}
+                  isOwn={isOwn}
+                />
+              ))}
+            </div>
+          )}
+
           {/* Link Preview */}
-          {hasLinkPreview && (
+          {hasLinkPreview && socialLinks.length === 0 && (
             <LinkPreview title={message.link_title} description={message.link_description} image={message.link_image} url={message.link_target_url} />
           )}
 
@@ -721,6 +796,26 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
           {/* Time + Status */}
           <StatusRow isOwn={isOwn} message={message} />
         </div>
+
+        {/* Quiet 1-tap Smart Promise / Date Pill (zero modal spam, local detection) */}
+        {detectedIntent && !intentSaved && (
+          <div className={`mt-1 flex ${isOwn ? "justify-end" : "justify-start"}`}>
+            <button
+              type="button"
+              onClick={handleIntentAction}
+              className="chat-btn inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground shadow-sm"
+            >
+              {detectedIntent.kind === "reminder" ? (
+                <Bell className="h-3 w-3 text-primary" strokeWidth={2} />
+              ) : detectedIntent.kind === "event" ? (
+                <CalendarPlus className="h-3 w-3 text-primary" strokeWidth={2} />
+              ) : (
+                <Bookmark className="h-3 w-3 text-primary" strokeWidth={2} />
+              )}
+              {detectedIntent.label}
+            </button>
+          </div>
+        )}
 
         {/* Desktop hover actions (capability-gated via chat.css) */}
         <div className={`chat-row-actions absolute top-1/2 -translate-y-1/2 ${isOwn ? "-left-[84px]" : "-right-[84px]"} hidden md:flex items-center gap-0.5`}>

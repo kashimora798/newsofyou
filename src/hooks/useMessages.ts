@@ -4,6 +4,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { check1111OnSend, checkJinx, markTimeTraveler } from "@/hooks/useSecretAchievements";
 import { uploadMedia } from "@/lib/mediaStorage";
 import { IMAGE_PRESETS } from "@/lib/mediaCompression";
+import { autoTagMessageImage } from "@/lib/autoTagImage";
 import { toast } from "@/hooks/use-toast";
 
 type Message = Tables<"messages">;
@@ -215,6 +216,11 @@ export function useMessages(userId: string | undefined) {
           fetchAndStoreLinkPreview(data.id, urlMatch[0]);
         }
       }
+
+      // Auto-tag newly sent non-secret photos in the background for visual search
+      if ((data as any).image_url && (data as any).message_type !== "secret") {
+        autoTagMessageImage(data.id, false);
+      }
     }
 
     return error;
@@ -296,6 +302,9 @@ export function useMessages(userId: string | undefined) {
 
     temps.forEach(t => { const u = (t as any).image_url as string; if (u?.startsWith("blob:")) URL.revokeObjectURL(u); });
     settleTemp(temps.map(t => t.id), data as unknown as Message[]);
+    for (const inserted of data as unknown as Message[]) {
+      if ((inserted as any).message_type !== "secret") autoTagMessageImage(inserted.id, false);
+    }
     check1111OnSend(userId);
     return null;
   }, [userId]);

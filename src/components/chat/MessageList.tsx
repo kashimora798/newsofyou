@@ -54,8 +54,10 @@ interface RowHandlers {
 
 interface RowProps {
   item: ChatItem;
+  currentUserId: string;
   grouped: boolean;
   showDate: boolean;
+  far: boolean;
   isOwn: boolean;
   fontSize: string;
   customFontSize?: string;
@@ -81,8 +83,10 @@ function sameItem(a: ChatItem, b: ChatItem): boolean {
 function rowPropsEqual(a: RowProps, b: RowProps): boolean {
   return (
     sameItem(a.item, b.item) &&
+    a.currentUserId === b.currentUserId &&
     a.grouped === b.grouped &&
     a.showDate === b.showDate &&
+    a.far === b.far &&
     a.isOwn === b.isOwn &&
     a.fontSize === b.fontSize &&
     a.customFontSize === b.customFontSize &&
@@ -101,7 +105,7 @@ function rowPropsEqual(a: RowProps, b: RowProps): boolean {
  * state etc. no longer re-render every bubble in the conversation.
  */
 const MessageRow = React.memo(
-  function MessageRow({ item, grouped, showDate, isOwn, fontSize, customFontSize, isHandwriting, reactions, replyTo, pinned, h, hasPin, hasTeach, hasAsk }: RowProps) {
+  function MessageRow({ item, currentUserId, grouped, showDate, far, isOwn, fontSize, customFontSize, isHandwriting, reactions, replyTo, pinned, h, hasPin, hasTeach, hasAsk }: RowProps) {
     const msg = item.kind === "album" ? item.last : item.message;
     const stable = useMemo(
       () => ({
@@ -122,10 +126,11 @@ const MessageRow = React.memo(
         {showDate && <DateSeparator date={msg.created_at ?? ""} />}
         <div
           id={`msg-${msg.id}`}
-          className={`group relative chat-row ${grouped ? "mt-[3px]" : "mt-3"}`}
+          className={`group relative chat-row ${far ? "chat-row-far" : ""} ${grouped ? "mt-[3px]" : "mt-3"}`}
         >
           <MessageBubble
             message={msg}
+            currentUserId={currentUserId}
             album={item.kind === "album" && item.messages.length > 1 ? item.messages : undefined}
             isOwn={isOwn}
             fontSize={fontSize}
@@ -156,7 +161,7 @@ const MessageList: React.FC<MessageListProps> = ({
   fontSize = "medium", customFontSize, currentHandwritingFont = false, partnerHandwritingFont = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const isAtBottomRef = useRef(true);
   const prevLengthRef = useRef(0);
@@ -194,13 +199,25 @@ const MessageList: React.FC<MessageListProps> = ({
   const scrollToMessageRef = useRef<(id: string) => void>(() => {});
 
   const scrollToBottom = useCallback((smooth = true) => {
-    bottomRef.current?.scrollIntoView({ behavior: smooth ? "smooth" : "instant" });
+    const el = containerRef.current;
+    if (!el) return;
+    const target = Math.max(0, el.scrollHeight - el.clientHeight);
+    isAtBottomRef.current = true;
+    if (smooth) {
+      el.scrollTo({ top: target, behavior: "smooth" });
+    } else {
+      el.scrollTop = target;
+    }
   }, []);
 
   const scrollToMessage = useCallback((id: string) => {
     const el = document.getElementById(`msg-${id}`);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const pane = containerRef.current;
+    if (el && pane) {
+      const elRect = el.getBoundingClientRect();
+      const paneRect = pane.getBoundingClientRect();
+      const target = pane.scrollTop + (elRect.top - paneRect.top) - pane.clientHeight / 2 + elRect.height / 2;
+      pane.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
       el.classList.add("chat-msg-highlight");
       setTimeout(() => el.classList.remove("chat-msg-highlight"), 2000);
     }
@@ -213,7 +230,8 @@ const MessageList: React.FC<MessageListProps> = ({
 
   useEffect(() => {
     if (messages.length > prevLengthRef.current && isAtBottomRef.current && !loadMoreLock.current) {
-      scrollToBottom();
+      // Pin synchronously after layout so mobile keyboards never overshoot into blank space
+      requestAnimationFrame(() => scrollToBottom(false));
     }
     prevLengthRef.current = messages.length;
   }, [messages.length, scrollToBottom]);
@@ -224,6 +242,50 @@ const MessageList: React.FC<MessageListProps> = ({
       scrollToBottom(false);
     }
   }, [loading, scrollToBottom, messages.length]);
+
+  // Keep pinned to the latest message whenever the keyboard opens/closes, composer grows,
+  // or a media bubble finishes sizing — without touching window scroll.
+  useEffect(() => {
+    const pane = containerRef.current;
+    const inner = innerRef.current;
+    if (!pane || !inner || typeof ResizeObserver === "undefined") return;
+    let lastClientH = pane.clientHeight;
+    let lastScrollH = pane.scrollHeight;
+    let lastScrollTop = pane.scrollTop;
+    const trackScroll = () => {
+      lastScrollTop = pane.scrollTop;
+      lastScrollH = pane.scrollHeight;
+    };
+    pane.addEventListener("scroll", trackScroll, { passive: true });
+    const ro = new ResizeObserver(() => {
+      if (loadMoreLock.current) {
+        lastClientH = pane.clientHeight;
+        lastScrollH = pane.scrollHeight;
+        lastScrollTop = pane.scrollTop;
+        return;
+      }
+      const nextClientH = pane.clientHeight;
+      const wasAtBottom =
+        isAtBottomRef.current ||
+        (nextClientH < lastClientH && lastScrollH - lastScrollTop - lastClientH < 100);
+      if (wasAtBottom) {
+        isAtBottomRef.current = true;
+        const target = Math.max(0, pane.scrollHeight - nextClientH);
+        if (Math.abs(pane.scrollTop - target) > 1) {
+          pane.scrollTop = target;
+        }
+      }
+      lastClientH = nextClientH;
+      lastScrollH = pane.scrollHeight;
+      lastScrollTop = pane.scrollTop;
+    });
+    ro.observe(pane);
+    ro.observe(inner);
+    return () => {
+      pane.removeEventListener("scroll", trackScroll);
+      ro.disconnect();
+    };
+  }, [loading]);
 
   // When new older messages load, restore scroll position
   useEffect(() => {
@@ -288,7 +350,7 @@ const MessageList: React.FC<MessageListProps> = ({
         onClick={handleBgClick}
         className="chat-scroll-pane h-full overflow-y-auto py-3 scrollbar-overlay"
       >
-        <div className="mx-auto w-full max-w-3xl pb-2">
+        <div ref={innerRef} className="mx-auto w-full max-w-3xl pb-2">
         {loadingMore && (
           <div className="flex justify-center py-3">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -308,8 +370,10 @@ const MessageList: React.FC<MessageListProps> = ({
             <MessageRow
               key={item.key}
               item={item}
+              currentUserId={currentUserId}
               grouped={grouped}
               showDate={showDate}
+              far={i < items.length - 30}
               isOwn={msg.user_id === currentUserId}
               fontSize={fontSize}
               customFontSize={customFontSize}
@@ -329,7 +393,6 @@ const MessageList: React.FC<MessageListProps> = ({
         {(partnerRecording || partnerTyping) && (
           <TypingIndicator themeText={typingText} isRecording={partnerRecording} />
         )}
-        <div ref={bottomRef} />
         </div>
       </div>
 

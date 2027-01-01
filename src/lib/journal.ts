@@ -95,6 +95,7 @@ export interface JournalDayStyle {
   title: string | null;
   caption: string | null;
   mood: string | null;
+  highlights?: string[];
 }
 
 export const DEFAULT_STYLE: JournalDayStyle = {
@@ -105,6 +106,7 @@ export const DEFAULT_STYLE: JournalDayStyle = {
   title: null,
   caption: null,
   mood: null,
+  highlights: [],
 };
 
 /** Make sure a (possibly partial / foreign) row is a valid style. */
@@ -115,9 +117,15 @@ export function normalizeStyle(raw: Partial<Record<keyof JournalDayStyle, unknow
     accent: (typeof r.accent === "string" && r.accent in ACCENTS ? r.accent : DEFAULT_STYLE.accent) as AccentKey,
     paper: (typeof r.paper === "string" && r.paper in PAPERS ? r.paper : DEFAULT_STYLE.paper) as PaperKey,
     washi: (typeof r.washi === "string" && r.washi in WASHI ? r.washi : DEFAULT_STYLE.washi) as WashiKey,
-    title: typeof r.title === "string" && r.title.trim() ? r.title.trim().slice(0, 40) : null,
-    caption: typeof r.caption === "string" && r.caption.trim() ? r.caption.trim().slice(0, 140) : null,
+    title: typeof r.title === "string" && r.title.trim() ? r.title.trim().slice(0, 90) : null,
+    caption: typeof r.caption === "string" && r.caption.trim() ? r.caption.trim().slice(0, 180) : null,
     mood: typeof r.mood === "string" && r.mood ? r.mood : null,
+    highlights: Array.isArray(r.highlights)
+      ? (r.highlights as unknown[])
+          .filter((h): h is string => typeof h === "string" && h.trim().length > 0)
+          .map((h) => h.trim().slice(0, 160))
+          .slice(0, 2)
+      : [],
   };
 }
 

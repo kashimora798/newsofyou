@@ -13,7 +13,9 @@ import {
   Heart,
   Smile,
   MessageCircle,
+  BookOpen,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import type { WrappedData } from "@/hooks/useWrappedData";
 import { CountUp } from "@/components/wrapped/wrappedAnim";
 import FireworksCanvas, { type FireworksHandle } from "./FireworksCanvas";
@@ -48,6 +50,15 @@ interface Props {
 interface PhotoStill {
   url: string;
   label: string;
+}
+
+interface JournalChapterHighlight {
+  day: string;
+  label: string;
+  title: string;
+  caption: string | null;
+  mood: string | null;
+  quote: string | null;
 }
 
 interface YearSnapshot {
@@ -325,6 +336,7 @@ const YearMovie: React.FC<Props> = ({ data, userId, isDemo, onClose }) => {
     isLiveYearData: false,
   }));
   const [fetchingYear, setFetchingYear] = useState<boolean>(!!userId && !isDemo);
+  const [chapters, setChapters] = useState<JournalChapterHighlight[]>([]);
   const [started, setStarted] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -385,6 +397,57 @@ const YearMovie: React.FC<Props> = ({ data, userId, isDemo, onClose }) => {
       cancelled = true;
     };
   }, [userId, isDemo, year, data]);
+
+  // Pull optional AI-written chapter titles & highlight quotes from journal_days
+  useEffect(() => {
+    if (!userId || isDemo) return;
+    let cancelled = false;
+    (supabase as any)
+      .from("journal_days")
+      .select("day, title, caption, mood, highlights")
+      .gte("day", `${year}-01-01`)
+      .lte("day", `${year}-12-31`)
+      .not("title", "is", null)
+      .order("day", { ascending: true })
+      .then(({ data: rows }: { data: any[] | null }) => {
+        if (cancelled || !Array.isArray(rows)) return;
+        const valid = rows
+          .filter((r) => typeof r?.title === "string" && r.title.trim().length > 0)
+          .map((r): JournalChapterHighlight => {
+            const monthIdx = Math.max(0, Math.min(11, Number(String(r.day).slice(5, 7)) - 1));
+            const dayNum = Number(String(r.day).slice(8, 10)) || 1;
+            const quote = Array.isArray(r.highlights) && typeof r.highlights[0] === "string"
+              ? r.highlights[0].trim()
+              : null;
+            return {
+              day: String(r.day),
+              label: `${MONTHS_SHORT[monthIdx]} ${dayNum}`,
+              title: String(r.title).trim(),
+              caption: typeof r.caption === "string" && r.caption.trim() ? r.caption.trim() : null,
+              mood: typeof r.mood === "string" && r.mood ? r.mood : null,
+              quote: quote && quote.length > 0 ? quote : null,
+            };
+          });
+        if (!valid.length) return;
+        // Prefer chapters that carry a verbatim quote, spread evenly up to 4
+        const rich = valid.filter((c) => !!c.quote);
+        const pool = rich.length >= 2 ? rich : valid;
+        const picked: JournalChapterHighlight[] = [];
+        if (pool.length <= 4) {
+          picked.push(...pool);
+        } else {
+          for (let i = 0; i < 4; i++) {
+            const idx = Math.round((i * (pool.length - 1)) / 3);
+            if (!picked.some((p) => p.day === pool[idx].day)) picked.push(pool[idx]);
+          }
+        }
+        setChapters(picked);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, isDemo, year]);
 
   // Subtle calm star positions for the late-night scene
   const stars = useMemo(
@@ -571,6 +634,50 @@ const YearMovie: React.FC<Props> = ({ data, userId, isDemo, onClose }) => {
       });
     }
 
+    if (chapters.length > 0) {
+      list.push({
+        id: "chapters",
+        duration: 5600,
+        bg: "#09090C",
+        content: (
+          <div className="w-full max-w-md px-6 text-left">
+            <div className="flex items-center justify-center gap-2 text-[13px] text-zinc-400 mb-6">
+              <BookOpen size={15} strokeWidth={1.7} />
+              <span>Chapters from our journal</span>
+            </div>
+            <div className="space-y-3.5">
+              {chapters.map((ch, i) => (
+                <motion.div
+                  key={ch.day}
+                  initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.08 + i * 0.14, duration: 0.42, ease: EASE_OUT }}
+                  className="rounded-2xl border border-white/10 bg-[#141418] px-4 py-3.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-400">
+                      {ch.label}
+                    </span>
+                    {ch.mood && (
+                      <span className="text-[11px] capitalize text-zinc-500">{ch.mood}</span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[16px] font-medium leading-snug text-[#FAFAFA]">
+                    {ch.title}
+                  </p>
+                  {ch.quote && (
+                    <p className="mt-1 text-[13px] leading-snug text-zinc-400 line-clamp-2">
+                      “{ch.quote}”
+                    </p>
+                  )}
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        ),
+      });
+    }
+
     if (snap.topWords.length > 0) {
       const words = snap.topWords.slice(0, 28);
       const maxC = Math.max(1, words[0]?.count ?? 1);
@@ -744,7 +851,7 @@ const YearMovie: React.FC<Props> = ({ data, userId, isDemo, onClose }) => {
     });
 
     return list;
-  }, [snap, year, nextYear, stars, data.photos, reduceMotion]);
+  }, [snap, chapters, year, nextYear, stars, data.photos, reduceMotion]);
 
   const total = useMemo(() => scenes.reduce((acc, s) => acc + s.duration, 0), [scenes]);
   const starts = useMemo(() => {

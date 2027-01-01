@@ -10,7 +10,10 @@ import {
   Bookmark,
   ChevronDown,
   ChevronUp,
+  Tag,
+  Loader2,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { formatFullDate } from "@/lib/dateUtils";
 import { formatMessageContent } from "@/lib/formatMessage";
@@ -50,6 +53,19 @@ const SearchResultModal: React.FC<SearchResultModalProps> = ({
   const content = message.content ?? "";
   const isLong = content.length > LONG_CHAR_THRESHOLD || content.split("\n").length > 6;
   const [expanded, setExpanded] = useState(!isLong);
+  const [tags, setTags] = useState<string[]>(Array.isArray(m.image_tags) ? (m.image_tags as string[]) : []);
+  const [tagging, setTagging] = useState(false);
+
+  const handleTagPhoto = async () => {
+    if (tagging || !message.image_url) return;
+    setTagging(true);
+    try {
+      const { data } = await supabase.functions.invoke("ai-tag-image", { body: { messageId: message.id } });
+      if (Array.isArray(data?.tags)) setTags(data.tags);
+    } finally {
+      setTagging(false);
+    }
+  };
 
   const name = isOwn ? (currentUserName ?? "You") : (message.username ?? partnerName ?? "Partner");
   const avatar = isOwn ? currentUserAvatar : partnerAvatar;
@@ -122,17 +138,40 @@ const SearchResultModal: React.FC<SearchResultModalProps> = ({
 
           {/* Image */}
           {message.image_url && (
-            <button
-              type="button"
-              onClick={() => onOpenMedia(message.image_url!, "image")}
-              className="chat-btn block w-full overflow-hidden rounded-2xl bg-secondary"
-            >
-              <img
-                src={message.image_url}
-                alt="shared"
-                className="max-h-[46dvh] w-full object-contain"
-              />
-            </button>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => onOpenMedia(message.image_url!, "image")}
+                className="chat-btn block w-full overflow-hidden rounded-2xl bg-secondary"
+              >
+                <img
+                  src={message.image_url}
+                  alt="shared"
+                  className="max-h-[46dvh] w-full object-contain"
+                />
+              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {tags.map((t) => (
+                  <span
+                    key={t}
+                    className="rounded-full bg-secondary px-2.5 py-0.5 text-[11.5px] font-medium text-muted-foreground"
+                  >
+                    #{t}
+                  </span>
+                ))}
+                {tags.length === 0 && m.message_type !== "secret" && (
+                  <button
+                    type="button"
+                    disabled={tagging}
+                    onClick={handleTagPhoto}
+                    className="chat-btn inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2.5 py-1 text-[11.5px] font-medium text-foreground disabled:opacity-50"
+                  >
+                    {tagging ? <Loader2 className="h-3 w-3 animate-spin" /> : <Tag className="h-3 w-3" />}
+                    {tagging ? "Tagging…" : "Auto-tag photo"}
+                  </button>
+                )}
+              </div>
+            </div>
           )}
 
           {/* Video */}

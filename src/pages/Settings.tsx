@@ -5,7 +5,7 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadMedia } from "@/lib/mediaStorage";
 import { IMAGE_PRESETS } from "@/lib/mediaCompression";
-import { ArrowLeft, Sun, Moon, Monitor, Loader2, Check, Upload, X, Clock, ChevronRight, Sticker, Heart, Trophy, Mail, Camera, LogOut, PenLine } from "lucide-react";
+import { ArrowLeft, Sun, Moon, Monitor, Loader2, Check, Upload, X, Clock, ChevronRight, Sticker, Heart, Trophy, Mail, Camera, LogOut, PenLine, Brain, Clapperboard } from "lucide-react";
 import { useTheme } from "next-themes";
 import { motion } from "framer-motion";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -295,6 +295,8 @@ const SettingsView: React.FC<{ userId: string }> = ({ userId }) => {
     { value: "large", label: "Large", sample: "text-[17px]" },
   ];
   const features = [
+    { path: "/vault", icon: Clapperboard, label: "Pins & Shorts Vault" },
+    { path: "/memories", icon: Brain, label: "Memories & AI" },
     { path: "/scheduled-messages", icon: Clock, label: "Scheduled Messages" },
     { path: "/custom-stickers", icon: Sticker, label: "My Stickers" },
     { path: "/custom-touch-reactions", icon: Heart, label: "Custom Touch Reactions" },

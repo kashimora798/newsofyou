@@ -1,7 +1,21 @@
-import React, { useRef, useEffect } from "react";
-import { Search, X, Loader2, Image as ImageIcon, Film, FileText, Link2, Sticker, Mic } from "lucide-react";
+import React, { useRef, useEffect, useState } from "react";
+import {
+  Search,
+  Sparkles,
+  X,
+  Loader2,
+  Image as ImageIcon,
+  Film,
+  FileText,
+  Link2,
+  Sticker,
+  Mic,
+  ShieldCheck,
+  ArrowUp,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { format, isToday, isYesterday } from "date-fns";
+import { useAskChat } from "@/hooks/useAskChat";
 import type { Tables } from "@/integrations/supabase/types";
 
 interface SearchBarProps {
@@ -17,6 +31,13 @@ interface SearchBarProps {
   onLoadAll?: () => void;
   onResultClick: (message: Tables<"messages">) => void;
 }
+
+const STARTER_QUESTIONS = [
+  "When did we plan a trip or outing?",
+  "What gifts or things did we wish for?",
+  "Sweetest late-night talks",
+  "Promises we made to each other",
+];
 
 function formatResultDate(dateStr: string | null): string {
   if (!dateStr) return "";
@@ -78,57 +99,146 @@ const SearchBar: React.FC<SearchBarProps> = ({
   onLoadAll,
   onResultClick,
 }) => {
+  const [mode, setMode] = useState<"search" | "ask">("search");
+  const askState = useAskChat();
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     inputRef.current?.focus();
-  }, []);
+    if (mode === "ask" && !askState.indexStatus && !askState.syncing) {
+      void askState.checkIndexStatus();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
 
-  const showResults = query.trim().length > 0;
+  const showKeywordResults = mode === "search" && query.trim().length > 0;
   const effectiveTotal = totalCount ?? results.length;
+
+  const submitAsk = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    void askState.ask(askState.question);
+  };
 
   return (
     <div className="relative z-40 shrink-0 border-b border-border bg-card">
-      <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-3 py-2 sm:px-4">
-        <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border border-border bg-secondary/65 px-3.5">
-          <Search className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />
-          <Input
-            ref={inputRef}
-            placeholder="Search text, photos, files, names…"
-            value={query}
-            onChange={(e) => onSearch(e.target.value)}
-            className="h-6 min-w-0 border-0 bg-transparent p-0 text-[16px] sm:text-[14.5px] placeholder:text-muted-foreground/75 focus-visible:ring-0 focus-visible:ring-offset-0"
-          />
-          {searching && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />}
-          {query && !searching && (
+      <div className="mx-auto w-full max-w-3xl px-3 pb-2 pt-2 sm:px-4">
+        {/* Segmented mode switch: exact Search vs semantic Ask AI */}
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <div className="inline-flex rounded-full border border-border bg-secondary/70 p-0.5">
             <button
               type="button"
-              onClick={() => onSearch("")}
-              aria-label="Clear search"
-              className="chat-btn flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-foreground/15 text-card"
+              onClick={() => setMode("search")}
+              className={`chat-btn inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${
+                mode === "search" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+              }`}
             >
-              <X className="h-3 w-3" strokeWidth={2.2} />
+              <Search className="h-3.5 w-3.5" strokeWidth={1.9} />
+              Search
             </button>
-          )}
+            <button
+              type="button"
+              onClick={() => setMode("ask")}
+              className={`chat-btn inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${
+                mode === "ask" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" strokeWidth={1.9} />
+              Ask our chat
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="chat-btn shrink-0 rounded-lg px-2 py-1 text-[13.5px] font-medium text-primary"
+          >
+            Done
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="chat-btn shrink-0 rounded-lg px-2 py-1.5 text-[14px] font-medium text-primary"
-        >
-          Cancel
-        </button>
+
+        {/* Input row */}
+        {mode === "search" ? (
+          <div className="flex h-10 min-w-0 items-center gap-2 rounded-full border border-border bg-secondary/65 px-3.5">
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />
+            <Input
+              ref={inputRef}
+              placeholder="Search text, photos, files, names…"
+              value={query}
+              onChange={(e) => onSearch(e.target.value)}
+              className="h-6 min-w-0 border-0 bg-transparent p-0 text-[16px] sm:text-[14.5px] placeholder:text-muted-foreground/75 focus-visible:ring-0 focus-visible:ring-offset-0"
+            />
+            {searching && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />}
+            {query && !searching && (
+              <button
+                type="button"
+                onClick={() => onSearch("")}
+                aria-label="Clear search"
+                className="chat-btn flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-foreground/15 text-card"
+              >
+                <X className="h-3 w-3" strokeWidth={2.2} />
+              </button>
+            )}
+          </div>
+        ) : (
+          <form onSubmit={submitAsk} className="flex items-center gap-2">
+            <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border border-primary/30 bg-secondary/65 px-3.5">
+              <Sparkles className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.85} />
+              <Input
+                ref={inputRef}
+                placeholder="Ask anything about your chats…"
+                value={askState.question}
+                onChange={(e) => askState.setQuestion(e.target.value)}
+                className="h-6 min-w-0 border-0 bg-transparent p-0 text-[16px] sm:text-[14.5px] placeholder:text-muted-foreground/75 focus-visible:ring-0 focus-visible:ring-offset-0"
+              />
+              {askState.question && !askState.loading && (
+                <button
+                  type="button"
+                  onClick={askState.reset}
+                  aria-label="Clear question"
+                  className="chat-btn flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-foreground/15 text-card"
+                >
+                  <X className="h-3 w-3" strokeWidth={2.2} />
+                </button>
+              )}
+            </div>
+            <button
+              type="submit"
+              disabled={askState.loading || askState.question.trim().length < 2}
+              aria-label="Ask"
+              className="chat-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-40"
+            >
+              {askState.loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.2} />
+              )}
+            </button>
+          </form>
+        )}
       </div>
 
-      {showResults && (
+      {/* Mode 1: Exact Keyword Search Results */}
+      {showKeywordResults && (
         <div className="chat-panel-in absolute left-0 right-0 top-full max-h-[68dvh] overflow-y-auto border-b border-border bg-card shadow-xl scrollbar-thin">
           <div className="mx-auto w-full max-w-3xl px-2 py-2 sm:px-3">
             {!searching && results.length === 0 && (
               <div className="px-4 py-8 text-center">
-                <p className="text-[14px] font-medium text-foreground">No messages found</p>
+                <p className="text-[14px] font-medium text-foreground">No exact matches found</p>
                 <p className="mt-1 text-[12.5px] text-muted-foreground">
-                  Try another word, or search “photo”, “video”, or “voice”.
+                  Try another word, or switch to <span className="font-semibold text-primary">Ask our chat</span> to search by meaning.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const q = query.trim();
+                    setMode("ask");
+                    void askState.ask(q);
+                  }}
+                  className="chat-btn mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-[12.5px] font-semibold text-primary-foreground"
+                >
+                  <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
+                  Ask AI about “{query.trim().slice(0, 28)}”
+                </button>
               </div>
             )}
 
@@ -238,6 +348,169 @@ const SearchBar: React.FC<SearchBarProps> = ({
                   >
                     All
                   </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Mode 2: Semantic "Ask our chat" panel */}
+      {mode === "ask" && (
+        <div className="chat-panel-in absolute left-0 right-0 top-full max-h-[70dvh] overflow-y-auto border-b border-border bg-card shadow-xl scrollbar-thin">
+          <div className="mx-auto w-full max-w-3xl space-y-3 px-3 py-3 sm:px-4">
+            {/* Privacy transparency bar + vector index status */}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted-foreground">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-online" strokeWidth={2} />
+                <span className="truncate">
+                  {askState.result?.privacyNote || "Secrets excluded · PII & names scrubbed"}
+                </span>
+              </div>
+
+              {askState.syncing ? (
+                <button
+                  type="button"
+                  onClick={askState.stopIndexSync}
+                  className="chat-btn inline-flex shrink-0 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11.5px] font-semibold text-primary tabular-nums"
+                >
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  {askState.indexStatus
+                    ? `Indexing ${askState.indexStatus.embedded.toLocaleString()}/${askState.indexStatus.total.toLocaleString()} · Stop`
+                    : "Indexing…"}
+                </button>
+              ) : askState.indexStatus && !askState.indexStatus.done ? (
+                <button
+                  type="button"
+                  onClick={() => void askState.runIndexSync()}
+                  className="chat-btn shrink-0 rounded-full border border-border bg-secondary px-2.5 py-1 text-[11.5px] font-semibold text-foreground tabular-nums"
+                >
+                  Index {askState.indexStatus.remaining.toLocaleString()} chunks
+                </button>
+              ) : askState.indexStatus?.done ? (
+                <span className="shrink-0 text-[11.5px] font-medium text-online tabular-nums">
+                  {askState.indexStatus.total.toLocaleString()} chunks indexed
+                </span>
+              ) : null}
+            </div>
+
+            {askState.syncError && (
+              <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-700 dark:text-amber-300">
+                {askState.syncError}
+              </p>
+            )}
+
+            {/* Starter suggestions when idle */}
+            {!askState.loading && !askState.result && !askState.error && (
+              <div className="flex flex-wrap gap-1.5 pb-1">
+                {STARTER_QUESTIONS.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => void askState.ask(q)}
+                    className="chat-btn chat-btn-hover rounded-full border border-border bg-secondary/70 px-3.5 py-2 text-[12.5px] font-medium text-foreground"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Loading */}
+            {askState.loading && (
+              <div className="space-y-2.5 rounded-2xl border border-border bg-secondary/45 p-4">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                  Searching your memories…
+                </div>
+                <div className="h-3.5 w-[90%] rounded bg-secondary animate-pulse" />
+                <div className="h-3.5 w-[72%] rounded bg-secondary animate-pulse" />
+              </div>
+            )}
+
+            {/* Error */}
+            {askState.error && (
+              <div className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-[13px] text-destructive">
+                {askState.error}
+              </div>
+            )}
+
+            {/* Grounded answer + verified sources */}
+            {askState.result && !askState.loading && (
+              <div className="space-y-3">
+                <div className="rounded-2xl border border-border bg-secondary/50 p-4">
+                  <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed text-foreground">
+                    {askState.result.answer}
+                  </p>
+                  {askState.result.mode === "retrieval_only" && (
+                    <p className="mt-2 text-[11.5px] text-muted-foreground">
+                      Showing top direct matches from your database.
+                    </p>
+                  )}
+                </div>
+
+                {askState.result.sources.length > 0 && (
+                  <div>
+                    <p className="mb-1.5 px-1 text-[12px] font-semibold text-muted-foreground tabular-nums">
+                      Matching messages ({askState.result.sources.length})
+                    </p>
+                    <div className="space-y-1">
+                      {askState.result.sources.map((src) => (
+                        <button
+                          key={src.id}
+                          type="button"
+                          onClick={() => onResultClick(src)}
+                          className="chat-btn chat-btn-hover flex w-full items-start gap-3 rounded-xl border border-border/80 bg-card px-3 py-2.5 text-left"
+                        >
+                          {src.image_url ? (
+                            <img
+                              src={src.image_url}
+                              alt=""
+                              className="h-10 w-10 shrink-0 rounded-lg bg-muted object-cover"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-[13px] font-semibold text-foreground">
+                              {(src.username ?? "?").charAt(0)}
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="truncate text-[13.5px] font-semibold text-foreground">
+                                {src.username ?? "Unknown"}
+                              </span>
+                              <span className="shrink-0 text-[11.5px] text-muted-foreground tabular-nums">
+                                {formatResultDate(src.created_at)}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted-foreground">
+                              {src.content?.trim() || (src.image_url ? "Photo" : "Message")}
+                            </p>
+                            {src.why && (
+                              <p className="mt-1 text-[11.5px] font-medium text-primary truncate">
+                                {src.why}
+                              </p>
+                            )}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {askState.result.followups.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {askState.result.followups.map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => void askState.ask(f)}
+                        className="chat-btn chat-btn-hover rounded-full border border-border bg-secondary px-3 py-1.5 text-[12px] font-medium text-foreground"
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
             )}

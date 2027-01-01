@@ -16,7 +16,7 @@ import { useThemeEffects } from "@/hooks/useThemeEffects";
 import { usePartnerAwayMessage } from "@/hooks/usePartnerAwayMessage";
 import { useAnimationsEnabled } from "@/hooks/useAnimationsEnabled";
 import { useProposals } from "@/hooks/useProposals";
-import { useAiMemory, fetchComposeHelp } from "@/hooks/useAiMemory";
+import { useAiMemory, fetchComposeHelp, type ComposeMode } from "@/hooks/useAiMemory";
 import { useAiCompanion, type CompanionReaction } from "@/hooks/useAiCompanion";
 import ChatHeader from "@/components/chat/ChatHeader";
 import MessageList from "@/components/chat/MessageList";
@@ -127,18 +127,49 @@ const ChatView: React.FC<{ userId: string; role: "partner" | "demo" | "admin"; c
   const lastTouchReactionId = useRef<string | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
 
-  // Mobile keyboard resize support: keeps header pinned and composer hugging the keyboard on iOS & Android
+  // Mobile keyboard resize support: pins the chat shell strictly to the visual viewport
+  // so typing / new messages never scroll the outer document or leave blank gaps above the keyboard.
   useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    html.classList.add("chat-viewport-lock");
+    body.classList.add("chat-viewport-lock");
+
     const vv = window.visualViewport;
-    if (!vv) return;
-    const sync = () => {
-      if (!shellRef.current) return;
-      shellRef.current.style.setProperty("--chat-vh", `${Math.round(vv.height)}px`);
+    let rafId = 0;
+
+    const applyViewport = () => {
+      rafId = 0;
+      const el = shellRef.current;
+      if (!el) return;
+      const height = vv ? vv.height : window.innerHeight;
+      const offsetTop = vv ? Math.max(0, vv.offsetTop) : 0;
+      const kbOpen = vv ? window.innerHeight - vv.height > 120 : false;
+      el.style.setProperty("--chat-vh", `${Math.round(height)}px`);
+      el.style.setProperty("--chat-vv-top", `${Math.round(offsetTop)}px`);
+      el.dataset.kb = kbOpen ? "open" : "closed";
+      if (window.scrollY !== 0 || window.scrollX !== 0) {
+        window.scrollTo(0, 0);
+      }
     };
-    sync();
-    vv.addEventListener("resize", sync);
+
+    const scheduleSync = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(applyViewport);
+    };
+
+    applyViewport();
+    vv?.addEventListener("resize", scheduleSync);
+    vv?.addEventListener("scroll", scheduleSync);
+    window.addEventListener("orientationchange", scheduleSync);
+
     return () => {
-      vv.removeEventListener("resize", sync);
+      if (rafId) cancelAnimationFrame(rafId);
+      vv?.removeEventListener("resize", scheduleSync);
+      vv?.removeEventListener("scroll", scheduleSync);
+      window.removeEventListener("orientationchange", scheduleSync);
+      html.classList.remove("chat-viewport-lock");
+      body.classList.remove("chat-viewport-lock");
     };
   }, []);
 
@@ -484,19 +515,21 @@ const ChatView: React.FC<{ userId: string; role: "partner" | "demo" | "admin"; c
     [sendImages, currentUser?.name, useHandwritingFont]
   );
 
-  // Highlight matched message IDs for the message list
+  // Highlight matched message IDs inside the chat scroll pane without scrolling the outer document
   const scrollToMessage = useCallback((messageId: string) => {
-    // Close search
     setShowSearch(false);
     clear();
-    // Scroll to the message
     const tryScroll = () => {
       const el = document.getElementById(`msg-${messageId}`);
-      if (el) {
+      const pane = el?.closest(".chat-scroll-pane") as HTMLElement | null;
+      if (el && pane) {
         document.querySelectorAll(".search-highlight-active").forEach((e) => {
           e.classList.remove("ring-2", "ring-primary/40", "bg-primary/10", "search-highlight-active");
         });
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        const elRect = el.getBoundingClientRect();
+        const paneRect = pane.getBoundingClientRect();
+        const target = pane.scrollTop + (elRect.top - paneRect.top) - pane.clientHeight / 2 + elRect.height / 2;
+        pane.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
         el.classList.add("ring-2", "ring-primary/40", "bg-primary/10", "search-highlight-active");
         setTimeout(() => {
           el.classList.remove("ring-2", "ring-primary/40", "bg-primary/10", "search-highlight-active");
@@ -631,8 +664,8 @@ const ChatView: React.FC<{ userId: string; role: "partner" | "demo" | "admin"; c
     setCompanion({ loading: false, result });
   }, [reactToMessage]);
 
-  const handleComposeHelp = useCallback(async (draft: string) => {
-    const { suggestion, error } = await fetchComposeHelp(draft, partner?.user_id);
+  const handleComposeHelp = useCallback(async (draft: string, mode: ComposeMode = "improve") => {
+    const { suggestion, error } = await fetchComposeHelp(draft, partner?.user_id, mode);
     if (error) {
       toast({ title: "Compose help unavailable", description: error.message, variant: "destructive" });
       return null;
@@ -711,8 +744,12 @@ const ChatView: React.FC<{ userId: string; role: "partner" | "demo" | "admin"; c
               currentUserId={userId}
               onScrollToMessage={(id) => {
                 const el = document.getElementById(`msg-${id}`);
-                if (el) {
-                  el.scrollIntoView({ behavior: "smooth", block: "center" });
+                const pane = el?.closest(".chat-scroll-pane") as HTMLElement | null;
+                if (el && pane) {
+                  const elRect = el.getBoundingClientRect();
+                  const paneRect = pane.getBoundingClientRect();
+                  const target = pane.scrollTop + (elRect.top - paneRect.top) - pane.clientHeight / 2 + elRect.height / 2;
+                  pane.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
                   el.classList.add("chat-msg-highlight");
                   setTimeout(() => el.classList.remove("chat-msg-highlight"), 2000);
                 }

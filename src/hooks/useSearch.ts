@@ -20,11 +20,15 @@ function buildSearchFilter(rawTerm: string): string {
 
   const clauses = [
     `content.ilike.%${safe}%`,
+    `transcript.ilike.%${safe}%`,
     `link_title.ilike.%${safe}%`,
     `link_description.ilike.%${safe}%`,
     `file_name.ilike.%${safe}%`,
     `username.ilike.%${safe}%`,
   ];
+  if (/^[a-z0-9-]{2,24}$/i.test(safe)) {
+    clauses.push(`image_tags.cs.{${safe.toLowerCase()}}`);
+  }
 
   const lower = term.toLowerCase();
   if (/^(photo|photos|image|images|pic|pics)$/.test(lower)) {

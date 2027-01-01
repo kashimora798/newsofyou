@@ -26,6 +26,7 @@ import {
   Mail,
   Send,
   MessageCircle,
+  Clapperboard,
 } from "lucide-react";
 import BottomNav from "@/components/layout/BottomNav";
 import StreakCounter from "@/components/home/StreakCounter";
@@ -44,6 +45,7 @@ import JournalCard from "@/components/home/JournalCard";
 import "@/components/home/home.css";
 
 const QUICK_LINKS = [
+  { path: "/vault", icon: Clapperboard, label: "Vault" },
   { path: "/games", icon: Gamepad2, label: "Games" },
   { path: "/stats", icon: BarChart3, label: "Stats" },
   { path: "/bookmarks", icon: Bookmark, label: "Bookmarks" },
