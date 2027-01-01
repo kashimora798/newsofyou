@@ -785,7 +785,7 @@ const MessageInput: React.FC<MessageInputProps> = ({
                     placeholder={secretMode ? secretPlaceholder : placeholder}
                     enterKeyHint="send"
                     rows={1}
-                    className={`max-h-[120px] min-h-[36px] w-0 min-w-0 flex-1 resize-none overflow-y-hidden border-0 bg-transparent px-2 py-[7px] text-[16px] sm:text-[15px] leading-[1.35] text-foreground placeholder:text-muted-foreground/75 focus:outline-none scrollbar-thin ${
+                    className={`max-h-[120px] min-h-[36px] w-0 min-w-0 flex-1 resize-none overflow-y-hidden border-0 bg-transparent px-2 py-[7px] text-[16px] sm:text-[15px] leading-[1.35] text-foreground placeholder:text-muted-foreground/75 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 scrollbar-thin ${
                       useHandwritingFont ? "font-handwriting" : ""
                     }`}
                     style={

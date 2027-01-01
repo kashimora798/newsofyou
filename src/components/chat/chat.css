@@ -1,21 +1,37 @@
 /* Chat section — fluid motion, micro-interactions, gestures & mobile responsiveness */
 
-html.chat-viewport-lock,
+html.chat-viewport-lock {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  height: 100% !important;
+  scroll-behavior: auto !important;
+}
+
 body.chat-viewport-lock {
-  overflow: hidden;
-  overscroll-behavior: none;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  scroll-behavior: auto !important;
+}
+
+html.chat-viewport-lock #root {
+  width: 100%;
   height: 100%;
+  overflow: hidden;
 }
 
 .chat-shell {
   --chat-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --chat-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   position: fixed;
-  top: var(--chat-vv-top, 0px);
+  top: 0;
   left: 0;
   right: 0;
+  bottom: 0;
   width: 100%;
-  height: var(--chat-vh, 100dvh);
   overscroll-behavior: none;
   overflow: hidden;
 }

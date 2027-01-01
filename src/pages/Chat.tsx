@@ -127,8 +127,8 @@ const ChatView: React.FC<{ userId: string; role: "partner" | "demo" | "admin"; c
   const lastTouchReactionId = useRef<string | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
 
-  // Mobile keyboard resize support: pins the chat shell strictly to the visual viewport
-  // so typing / new messages never scroll the outer document or leave blank gaps above the keyboard.
+  // Mobile keyboard resize lock: prevents Android Chrome / Vivo / iOS Safari from panning
+  // the header above the address bar or leaving a blank strip above the keyboard.
   useEffect(() => {
     const html = document.documentElement;
     const body = document.body;
@@ -137,37 +137,82 @@ const ChatView: React.FC<{ userId: string; role: "partner" | "demo" | "admin"; c
 
     const vv = window.visualViewport;
     let rafId = 0;
+    const timers: number[] = [];
+
+    const clearTimers = () => {
+      while (timers.length) window.clearTimeout(timers.pop());
+    };
+
+    const resetDocScroll = () => {
+      if (window.scrollY !== 0 || window.scrollX !== 0) {
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+      }
+      if (html.scrollTop !== 0) html.scrollTop = 0;
+      if (body.scrollTop !== 0) body.scrollTop = 0;
+    };
 
     const applyViewport = () => {
       rafId = 0;
+      resetDocScroll();
       const el = shellRef.current;
       if (!el) return;
-      const height = vv ? vv.height : window.innerHeight;
-      const offsetTop = vv ? Math.max(0, vv.offsetTop) : 0;
-      const kbOpen = vv ? window.innerHeight - vv.height > 120 : false;
-      el.style.setProperty("--chat-vh", `${Math.round(height)}px`);
-      el.style.setProperty("--chat-vv-top", `${Math.round(offsetTop)}px`);
-      el.dataset.kb = kbOpen ? "open" : "closed";
-      if (window.scrollY !== 0 || window.scrollX !== 0) {
-        window.scrollTo(0, 0);
+
+      const winH = window.innerHeight;
+      if (!vv || Math.abs(winH - vv.height) <= 24) {
+        // Layout viewport already tracks the keyboard (interactive-widget=resizes-content):
+        // let pure CSS top:0 / bottom:0 fill the exact visible rectangle with zero double-subtraction.
+        el.style.top = "0px";
+        el.style.bottom = "0px";
+        el.style.height = "auto";
+        const avail = window.screen?.availHeight || winH;
+        el.dataset.kb = winH < avail - 180 ? "open" : "closed";
+      } else {
+        // Visual viewport is smaller than layout viewport (iOS Safari or resizes-visual mode):
+        // pin strictly to the visible slice vv.offsetTop .. vv.offsetTop + vv.height.
+        const top = Math.max(0, Math.round(vv.offsetTop));
+        const h = Math.max(200, Math.round(vv.height));
+        el.style.top = `${top}px`;
+        el.style.bottom = "auto";
+        el.style.height = `${h}px`;
+        el.dataset.kb = winH - vv.height > 120 ? "open" : "closed";
       }
     };
 
-    const scheduleSync = () => {
+    const scheduleSync = (withFollowups = false) => {
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(applyViewport);
+      if (withFollowups) {
+        clearTimers();
+        timers.push(
+          window.setTimeout(applyViewport, 80),
+          window.setTimeout(applyViewport, 220),
+          window.setTimeout(applyViewport, 420),
+        );
+      }
     };
 
+    const onFocusChange = () => scheduleSync(true);
+    const onResizeOrScroll = () => scheduleSync(false);
+
     applyViewport();
-    vv?.addEventListener("resize", scheduleSync);
-    vv?.addEventListener("scroll", scheduleSync);
-    window.addEventListener("orientationchange", scheduleSync);
+    vv?.addEventListener("resize", onResizeOrScroll);
+    vv?.addEventListener("scroll", onResizeOrScroll);
+    window.addEventListener("resize", onResizeOrScroll);
+    window.addEventListener("scroll", resetDocScroll, { passive: true });
+    window.addEventListener("orientationchange", onFocusChange);
+    document.addEventListener("focusin", onFocusChange);
+    document.addEventListener("focusout", onFocusChange);
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
-      vv?.removeEventListener("resize", scheduleSync);
-      vv?.removeEventListener("scroll", scheduleSync);
-      window.removeEventListener("orientationchange", scheduleSync);
+      clearTimers();
+      vv?.removeEventListener("resize", onResizeOrScroll);
+      vv?.removeEventListener("scroll", onResizeOrScroll);
+      window.removeEventListener("resize", onResizeOrScroll);
+      window.removeEventListener("scroll", resetDocScroll);
+      window.removeEventListener("orientationchange", onFocusChange);
+      document.removeEventListener("focusin", onFocusChange);
+      document.removeEventListener("focusout", onFocusChange);
       html.classList.remove("chat-viewport-lock");
       body.classList.remove("chat-viewport-lock");
     };
@@ -695,7 +740,7 @@ const ChatView: React.FC<{ userId: string; role: "partner" | "demo" | "admin"; c
         </>
       )}
 
-      <div className="flex flex-col flex-1 min-w-0 overflow-hidden relative">
+      <div className="flex flex-col flex-1 min-w-0 min-h-0 h-full overflow-hidden relative">
         {immersiveMode && wallpaper === "sky" && (
           <div className="absolute inset-0 z-0">
             <SkyBackground
@@ -708,7 +753,7 @@ const ChatView: React.FC<{ userId: string; role: "partner" | "demo" | "admin"; c
             />
           </div>
         )}
-        <div className="relative z-10">
+        <div className="relative z-10 shrink-0">
           <ChatHeader
             partner={partner}
             partnerTyping={partnerTyping}
